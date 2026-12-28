@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-os="ubuntu">
+<head>
+<meta charset="utf-8">
+<title>Add server — Remote Connect</title>
+<meta name="claude:search" content="Mock-up of the Add server wizard in Remote Connect, a desktop SSH and SFTP tool. Four steps: the address (IP, hostname, optional port), an optional VPN route with this server's own VPN login, the SSH login, then a live connection test. A failed check prints the error and log lines and jumps to the field to fix; Save unlocks after a passing test.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="fusion.css">
+<script src="pages.js" defer></script>
+<script src="../assets/mock.js" defer></script>
+<script src="shell.js" defer></script>
+<script src="server-new.js" defer></script>
+<style>
+  .wz [hidden], .wz-side [hidden] { display: none !important; }
+
+  /* ---------- left: the stepper ---------- */
+  .wz-steps { list-style: none; margin: 2px 0 0; padding: 0 10px; }
+  .wz-st { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 10px; align-items: center;
+    margin-bottom: 12px; padding: 8px; border-radius: 10px; outline-offset: -2px; }
+  .wz-st:not(:last-child)::after { content: ""; position: absolute; left: 22px; top: 43px; width: 2px; height: 18px; border-radius: 2px; background: var(--border); }
+  .wz-st.done:not(:last-child)::after { background: color-mix(in oklab, var(--ok) 45%, var(--border)); }
+  .wz-st .n { grid-row: 1 / span 2; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+    font-weight: 800; font-size: 12.5px; background: var(--surface-3); color: var(--muted); }
+  .wz-st .n .ic { width: 15px; height: 15px; stroke-width: 2.6; }
+  .wz-st b { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; line-height: 1.3; }
+  .wz-st small { display: block; min-width: 0; color: var(--muted); font-size: 11.5px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wz-st.done .n { background: var(--ok-soft); color: var(--ok); }
+  .wz-st.on { background: var(--accent-soft); }
+  .wz-st.on .n { background: var(--primary-bg); color: var(--primary-fg); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent); }
+  .wz-st.err .n { background: var(--err-soft); color: var(--err); box-shadow: none; }
+  .wz-st.err small { color: var(--err); font-weight: 600; }
+  .wz-st.passed small { color: var(--ok); font-weight: 600; }
+  .wz-st.can { cursor: pointer; }
+  .wz-st.can:hover { background: var(--surface-2); }
+  .opt { display: inline-flex; align-items: center; height: 17px; padding: 0 7px; border-radius: 99px; background: var(--surface-3);
+    color: var(--muted); font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+  .wz-side .side-foot .hint { margin: 0; line-height: 1.45; }
+
+  /* ---------- page frame ---------- */
+  .wz .ph { padding: 14px 20px 10px; }
+  .wz .ph .end .badge { height: 22px; padding: 0 10px; font-size: 11.5px; }
+  .wz-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 940px) minmax(300px, 1fr); gap: 16px; padding: 0 20px; }
+  .wz-form, .wz-prev { min-height: 0; overflow: auto; padding: 2px 2px 16px; }
+  .wz-form { container: wzf / inline-size; }
+  .wz-prev { display: flex; flex-direction: column; gap: 12px; }
+  .wz-step { display: flex; flex-direction: column; gap: 12px; }
+  .wz-card .cardh { padding: 11px 14px 4px; }
+  .cardh .hint, .cardh .end .hint { font-weight: 400; }
+  .wz-in { padding: 8px 14px 2px; }
+  .g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+  .g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 14px; }
+  .wz .field { margin-bottom: 12px; gap: 5px; min-width: 0; }
+  .wz .field > label, .wz .field .lbl { display: flex; align-items: center; gap: 6px; }
+  .wz .inp { height: 34px; }
+  .wz .field .help { margin: 0; }
+  .wz .field.bad .help { display: none; }
+  .wz button.iconbtn { border: 0; padding: 0; background: transparent; cursor: pointer; }
+  .wz button.iconbtn:hover { background: var(--surface-3); }
+  .wz .err-msg { margin: 0; font-size: 11.5px; color: var(--err); font-weight: 600; }
+  .wz-either { margin: -4px 0 12px; font-size: 11.5px; color: var(--muted); }
+  .wz-either.bad { color: var(--err); font-weight: 600; }
+  .wz-sub { display: flex; align-items: center; gap: 8px; padding: 8px 14px 6px; font-size: 12px; font-weight: 700; color: var(--muted); }
+  .wz-sub .end { margin-left: auto; }
+  .wz-sep { height: 1px; margin: 10px 0 2px; background: var(--border); }
+  .wz-card .cardh .end { min-width: 0; gap: 10px; }
+  .wz-types { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .swatches { display: flex; align-items: center; gap: 7px; height: 34px; }
+  .sw { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: var(--c); cursor: pointer;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--text) 14%, transparent); }
+  .sw.auto { background: conic-gradient(var(--c-lab) 0 25%, var(--c-ovpn) 0 50%, var(--c-forti) 0 75%, var(--c-cisco) 0); }
+  .sw.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--c); }
+  .sw.auto.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+
+  /* ---------- step 2: route ---------- */
+  .wz-ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .wz-way { --c: var(--c-lab); display: grid; grid-template-columns: 34px minmax(0, 1fr) 20px; align-items: center; gap: 12px; padding: 11px 14px;
+    border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+  .wz-way:hover { border-color: color-mix(in oklab, var(--c) 60%, var(--border)); }
+  .wz-way .vpn-logo { width: 34px; height: 34px; border-radius: 10px; }
+  .wz-way b { display: block; font-size: 13.5px; }
+  .wz-way small { display: block; color: var(--muted); font-size: 12px; line-height: 1.35; }
+  .tick { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--faint); }
+  .tick .ic { width: 12px; height: 12px; stroke-width: 3; }
+  .wz-way.on, .wz-prof.on { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); background: color-mix(in oklab, var(--c) 9%, var(--surface)); }
+  .wz-way.on .tick, .wz-prof.on .tick { background: var(--c); border-color: var(--c); color: var(--surface); }
+  [data-f="route"].bad .wz-way { border-color: var(--err); }
+  [data-f="route"] > .err-msg { margin-top: 8px; }
+  .wz-hint { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 8px 12px; border-radius: 10px; font-size: 12px; }
+  .wz-hint .ic { flex: none; width: 15px; height: 15px; margin-top: 1px; }
+  .wz-hint.ok { background: var(--ok-soft); color: color-mix(in oklab, var(--ok) 80%, var(--text)); }
+  .wz-hint.warn { background: var(--warn-soft); color: color-mix(in oklab, var(--warn) 80%, var(--text)); }
+  .wz-hint.info { background: var(--accent-soft); color: var(--accent-text); }
+  .wz-profs { display: grid; gap: 5px; padding: 0 14px 4px; }
+  .wz-prof { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto 18px; align-items: center; gap: 10px; width: 100%; min-height: 42px;
+    padding: 4px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+  .wz-prof:hover { border-color: color-mix(in oklab, var(--c) 60%, var(--border)); }
+  .wz-prof .meta { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+  .wz-prof .t { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .wz-prof b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wz-prof small { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wz-prof .gw { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .wz-prof .tick { width: 18px; height: 18px; }
+  .wz-prof.imp { border-style: dashed; }
+  [data-f="vpn"].bad .wz-prof { border-color: var(--err); }
+  [data-f="vpn"] > .err-msg { padding: 2px 14px 0; }
+  .wz-own { display: flex; gap: 8px; align-items: flex-start; margin: 0 14px 12px; padding: 8px 12px; border-radius: 10px; background: var(--surface-2);
+    font-size: 12px; color: var(--muted); }
+  .wz-own .ic { flex: none; width: 15px; height: 15px; margin-top: 1px; color: var(--accent-text); }
+  .wz-own b { color: var(--text); }
+  .wz-more { flex: none; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); }
+  .wz-more > summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 12px; font-weight: 700; cursor: pointer; }
+  .wz-more > summary::-webkit-details-marker { display: none; }
+  .wz-more > summary:hover { background: var(--surface-2); }
+  .wz-more > summary .chev { color: var(--muted); transition: transform .15s; }
+  .wz-more[open] > summary .chev { transform: rotate(90deg); }
+  .wz-more > summary .hint { min-width: 0; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wz-more[open] > summary { border-bottom: 1px solid var(--border); border-radius: 12px 12px 0 0; }
+
+  /* ---------- step 3: login ---------- */
+  .wz-lrow { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 14px; }
+  .wz-lrow > .field:first-child { flex: 1 1 200px; }
+  .wz-seg > span { height: 28px; }
+  .wz-seg > span:focus-visible { outline-offset: -2px; }
+  .wz-row { grid-column: 1 / -1; display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+  .wz-row b { display: block; font-size: 12.5px; }
+  .wz-row small { display: block; color: var(--muted); font-size: 11.5px; }
+  button.switch { border: 0; padding: 0; margin-top: 1px; cursor: pointer; }
+  .wz-pane-note { margin: 0 0 12px; }
+
+  /* ---------- step 4: test ---------- */
+  .wz-test .cardh { padding: 11px 14px 9px; }
+  .wz-test .cardh .hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .wz-test .cardh .end { flex: none; gap: 8px; }
+  .tlist { list-style: none; margin: 0; padding: 0 0 4px; }
+  .tc { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 8px 14px;
+    border-top: 1px solid color-mix(in oklab, var(--border) 70%, transparent); }
+  .tc .ci { grid-row: 1 / span 2; align-self: start; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; }
+  .tc .ci .ic { width: 12px; height: 12px; stroke-width: 2.8; }
+  .tc b { font-size: 13px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tc .stt { font-size: 11.5px; font-weight: 700; white-space: nowrap; color: var(--muted); }
+  .tc .dt { grid-column: 2 / 4; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  .tc .x { grid-column: 2 / 4; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .tc.pass .ci { background: var(--ok-soft); color: var(--ok); }
+  .tc.pass .stt { color: var(--ok); }
+  .tc.fail { background: color-mix(in oklab, var(--err-soft) 60%, transparent); }
+  .tc.fail .ci { background: var(--err); color: var(--surface); }
+  .tc.fail .stt { color: var(--err); }
+  .tc.run .ci { border: 2.5px solid var(--accent-soft); border-top-color: var(--accent); animation: wzspin .8s linear infinite; }
+  .tc.run .stt, .tc.ask .stt { color: var(--accent-text); }
+  .tc.ask { background: color-mix(in oklab, var(--accent-soft) 55%, transparent); }
+  .tc.ask .ci { background: var(--primary-bg); color: var(--primary-fg); }
+  .tc.wait .ci, .tc.skip .ci, .tc.na .ci { background: var(--surface-3); color: var(--muted); }
+  .tc.wait b, .tc.skip b, .tc.na b { color: var(--muted); font-weight: 500; }
+  @keyframes wzspin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .tc.run .ci { animation-duration: 2.4s; } }
+  .tc .note-err { align-items: center; }
+  .tc .note-err .ic { align-self: flex-start; margin-top: 2px; }
+  .tc .note-err > span { flex: 1; min-width: 0; }
+  .tc .note-err b { display: block; font-size: 12.5px; white-space: normal; overflow: visible; }
+  .tc .note-err .btn { flex: none; background: var(--surface); }
+  .wz-log { margin: 0; padding: 7px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border);
+    font: 11.5px/1.5 var(--mono); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .wz-log .tm { color: var(--muted); }
+  .wz-log .lv-ERROR { color: var(--err); font-weight: 700; }
+  .wz-log .lv-INFO { color: var(--muted); }
+  .wz-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 12.5px; }
+  .wz-ask p { flex-basis: 100%; margin: 0; font-weight: 600; }
+  .wz-dg { justify-content: flex-start; gap: 6px; }
+  .wz-dg > input { width: 36px; height: 42px; border-radius: 9px; font-size: 18px; }
+  .wz-fp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .wz-fp .mono { font-size: 11.5px; color: var(--text); overflow-wrap: anywhere; }
+  .wz-fp .keychip { height: 20px; }
+
+  /* ---------- right: route preview, vault, result ---------- */
+  .wz-prev .box { flex: none; }
+  .wz-prev .rt { padding: 2px 14px 12px; }
+  .wz-prev .rt .hop small { white-space: normal; }
+  .wz-prev .rt .nw { white-space: nowrap; }
+  .wz-prev .rt .st.failed { color: var(--err); }
+  .wz-prev .rt .st.off { color: var(--muted); }
+  .wz-notes { list-style: none; margin: 0; padding: 10px 14px 12px; border-top: 1px solid var(--border); display: grid; gap: 7px; }
+  .wz-notes li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: start; font-size: 12px; line-height: 1.4; }
+  .wz-notes .ci { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; }
+  .wz-notes .ci .ic { width: 11px; height: 11px; stroke-width: 2.6; }
+  .wz-notes .ok .ci { background: var(--ok-soft); color: var(--ok); }
+  .wz-notes .warn .ci { background: var(--warn-soft); color: var(--warn); }
+  .wz-notes .info .ci { background: var(--accent-soft); color: var(--accent-text); }
+  .wz-notes .todo .ci { background: var(--surface-3); color: var(--muted); }
+  .wz-vault p, .wz-ok p { margin: 0; padding: 0 14px 10px; font-size: 12px; color: var(--muted); }
+  .wz-ok p + p { margin-top: -4px; }
+  .wz-vault p:first-of-type { color: var(--text); }
+  .wz-ok { border-color: color-mix(in oklab, var(--ok) 40%, var(--border)); background: linear-gradient(160deg, var(--ok-soft), var(--surface) 70%); }
+  .wz-ok .cardh .ic { color: var(--ok); }
+  .wz-ok p.lead { color: var(--text); font-size: 12.5px; }
+  .wz-works { list-style: none; margin: 0; padding: 0 14px 10px; display: grid; gap: 6px; }
+  .wz-works li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; align-items: center; padding: 6px 8px; border-radius: 9px;
+    background: color-mix(in oklab, var(--surface) 70%, transparent); border: 1px solid var(--border); font-size: 12.5px; }
+  .wz-works li > .ic { width: 26px; height: 26px; padding: 5px; border-radius: 8px; background: var(--ok-soft); color: var(--ok); }
+  .wz-works li.ask > .ic { background: var(--surface-3); color: var(--muted); }
+  .wz-works small { display: block; color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wz-works .w { color: var(--ok); font-weight: 700; }
+
+  /* ---------- footer ---------- */
+  .wz-foot { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 20px; border-top: 1px solid var(--border); background: var(--surface); }
+  .wz-foot .hint { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wz-foot .hint .ic { width: 14px; height: 14px; flex: none; }
+  .wz-foot .end { margin-left: auto; display: flex; gap: 8px; flex: none; }
+  .wz-foot .btn { height: 32px; }
+  /* RC.toast: fusion.css puts it 44px up, which is over this footer's Next / Save buttons; lift it above the footer */
+  body[data-page="server-new"] .toasts { bottom: 96px; }
+
+  /* ---------- sizes ---------- */
+  @container wzf (max-width: 640px) {
+    .wz-prof .gw { display: none; }
+  }
+  @container win (max-width: 1240px) {
+    .wz .ph { padding: 10px 16px 6px; }
+    .wz .ph h1 { font-size: 18px; }
+    .wz-main { grid-template-columns: minmax(0, 1fr) 312px; gap: 12px; padding: 0 16px; }
+    .wz-step { gap: 10px; }
+    .wz-form, .wz-prev { padding-bottom: 6px; }
+    .wz-in { padding-top: 6px; }
+    .wz-sub { padding: 6px 14px 4px; }
+    .wz-sep { margin-top: 8px; }
+    .wz-own { margin-bottom: 10px; }
+    .wz-way { padding: 8px 12px; }
+    .wz-prof { min-height: 38px; padding: 3px 10px; }
+    #f-factor-help { display: none; }
+    .wz-vault p + p { display: none; }
+    .wz-notes { gap: 5px; padding: 8px 14px 10px; }
+    .wz-test .cardh { padding: 8px 12px 6px; }
+    .tc .x { margin-top: 6px; }
+    .wz-works li { padding: 4px 8px; }
+    .wz-st { margin-bottom: 10px; }
+    .wz-st:not(:last-child)::after { height: 16px; }
+    .tc { padding: 5px 12px; }
+    .wz-foot { padding: 8px 16px; }
+  }
+  @container win (min-width: 1800px) {
+    .wz .ph { padding: 18px 24px 12px; }
+    .wz-main { gap: 20px; padding: 0 24px; }
+    .wz .inp { height: 36px; }
+    .wz-foot { padding: 12px 24px; }
+    body[data-page="server-new"] .toasts { bottom: 100px; }
+  }
+</style>
+</head>
+<body data-page="server-new">
+<div class="stage"><div class="window">
+  <div class="body">
+    <aside class="side wz-side" aria-label="Add server steps">
+      <div class="side-h">Add server</div>
+      <ol class="wz-steps" id="wzSteps"></ol>
+      <div class="side-foot"><p class="hint">Nothing is saved before step 4. You can change all of it later in Servers.</p></div>
+    </aside>
+
+    <main class="page wz">
+      <header class="ph">
+        <div><h1 id="wzTitle">Where is the server?</h1><p id="wzLead">The IP or the hostname is enough for a lab server.</p></div>
+        <span class="end"><span class="badge acc" id="wzStepN">Step 1 of 4</span></span>
+      </header>
+
+      <div class="wz-main">
+        <div class="wz-form" id="wzForm">
+
+          <!-- 1 Address -->
+          <section class="wz-step" data-step="1">
+            <div class="box wz-card">
+              <div class="cardh"><i data-icon="globe"></i>Address<span class="end"><span class="hint">IP or hostname · port only if you have one</span></span></div>
+              <div class="wz-in">
+                <div class="g2">
+                  <div class="field" data-f="ip"><label for="f-ip">IP address</label>
+                    <input class="inp mono" id="f-ip" data-k="ip" placeholder="for example 192.168.1.20" autocomplete="off" spellcheck="false"></div>
+                  <div class="field" data-f="host"><label for="f-host">Hostname</label>
+                    <input class="inp mono" id="f-host" data-k="host" placeholder="for example lab-nas-02.lab.local" autocomplete="off" spellcheck="false"></div>
+                </div>
+                <p class="wz-either" id="f-either" data-f="either">Either one is enough; give both if you have them. A lab server on your network needs nothing else.</p>
+                <div class="g2">
+                  <div class="field" data-f="port"><label for="f-port">Port <span class="opt">optional</span></label>
+                    <input class="inp mono" id="f-port" data-k="port" placeholder="22" inputmode="numeric" autocomplete="off">
+                    <p class="help">Leave empty if you were not given one; 22 is used</p></div>
+                </div>
+              </div>
+            </div>
+            <div class="box wz-card">
+              <div class="cardh"><i data-icon="tag"></i>In your list<span class="end"><span class="opt">optional</span></span></div>
+              <div class="wz-in g3">
+                <div class="field" data-f="name"><label for="f-name">Name</label>
+                  <input class="inp" id="f-name" data-k="name" autocomplete="off" spellcheck="false">
+                  <p class="help">Shown in the server list and on tabs.</p></div>
+                <div class="field"><label for="f-group">Group</label>
+                  <select class="inp" id="f-group" data-k="group">
+                    <option value="">No group</option><option value="lab">Lab</option><option value="corp">Corp</option>
+                    <option value="campus">Campus</option><option value="client">Client work</option>
+                  </select></div>
+                <div class="field"><span class="lbl" id="l-colour">Colour</span>
+                  <div class="swatches" role="radiogroup" aria-labelledby="l-colour" id="wzSw"></div>
+                  <p class="help" id="wzSwHelp">Auto follows the route colour.</p></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2 Route (optional) -->
+          <section class="wz-step" data-step="2" hidden>
+            <div data-f="route">
+              <div class="wz-ways" role="radiogroup" aria-label="How to reach the server">
+                <button type="button" class="wz-way" data-route="none" role="radio" aria-checked="false">
+                  <span class="vpn-logo"><i data-icon="home"></i></span>
+                  <span><b>No VPN · same network</b><small>Lab servers usually need only the address.</small></span>
+                  <span class="tick"></span>
+                </button>
+                <button type="button" class="wz-way" data-route="vpn" role="radio" aria-checked="false">
+                  <span class="vpn-logo"><i data-icon="shield"></i></span>
+                  <span><b>Through a VPN</b><small>The VPN starts first, with this server's own VPN login.</small></span>
+                  <span class="tick"></span>
+                </button>
+              </div>
+            </div>
+            <p class="wz-hint" id="wzSugg"></p>
+
+            <div class="box wz-card" id="wzVpn">
+              <div class="cardh"><i data-icon="shield"></i><span id="l-prof">VPN profile</span><span class="end"><span class="hint wz-types">.ovpn · AnyConnect .xml · FortiClient .conf</span>
+                <button type="button" class="btn sm soft" id="wzImport" title="Import a VPN file: .ovpn (OpenVPN), AnyConnect profile (.xml) or FortiClient config (.conf)"><i data-icon="upload"></i>Import a VPN file…</button></span></div>
+              <div data-f="vpn">
+                <div class="wz-profs" id="wzProfs" role="radiogroup" aria-labelledby="l-prof"></div>
+              </div>
+              <input type="file" id="wzFile" accept=".ovpn,.xml,.conf" hidden>
+              <div class="wz-sep"></div>
+              <div class="wz-sub"><span id="wzVpnH">VPN login for this server</span><span class="end"><span class="badge acc">only this server</span></span></div>
+              <div class="wz-in g3">
+                <div class="field" data-f="vpnUser"><label for="f-vuser">VPN user ID</label>
+                  <input class="inp mono" id="f-vuser" data-k="vpnUser" autocomplete="off" spellcheck="false"></div>
+                <div class="field" data-f="vpnPass"><label for="f-vpass">VPN password</label>
+                  <div class="inp-wrap"><input class="inp" type="password" id="f-vpass" data-k="vpnPass" autocomplete="new-password">
+                    <button type="button" class="iconbtn sm" data-eye="f-vpass" title="Show password" aria-label="Show password"><i data-icon="eye"></i></button></div></div>
+                <div class="field"><label for="f-factor">Second factor</label>
+                  <select class="inp" id="f-factor" data-k="factor">
+                    <option value="none">None</option><option value="forti">FortiToken code</option>
+                    <option value="duo">Duo push</option><option value="totp">Authenticator code</option>
+                  </select>
+                  <p class="help" id="f-factor-help"></p></div>
+              </div>
+              <p class="wz-own" id="wzOwn"></p>
+            </div>
+
+            <details class="wz-more" id="wzJump">
+              <summary><i data-icon="chevright" class="chev"></i>Jump host<span class="opt">optional</span><span class="hint">go through another server first</span></summary>
+              <div class="wz-in g2">
+                <div class="field"><label for="f-jump">Jump through</label>
+                  <select class="inp" id="f-jump" data-k="jump"></select>
+                  <p class="help">Only if the server can't be reached directly, even with the VPN. The jump host uses its own saved login.</p></div>
+              </div>
+            </details>
+          </section>
+
+          <!-- 3 Login -->
+          <section class="wz-step" data-step="3" hidden>
+            <div class="box wz-card">
+              <div class="cardh"><i data-icon="user"></i>SSH login<span class="end"><span class="hint">usually a user and a password</span></span></div>
+              <div class="wz-in">
+                <div class="wz-lrow">
+                  <div class="field" data-f="user"><label for="f-user">SSH user</label>
+                    <input class="inp mono" id="f-user" data-k="user" placeholder="for example ops" autocomplete="off" spellcheck="false"></div>
+                  <div class="field"><span class="lbl" id="l-method">Sign-in method</span>
+                    <div class="seg wz-seg" role="radiogroup" aria-labelledby="l-method" id="wzSeg">
+                      <span role="radio" tabindex="0" data-m="password">Password</span><span role="radio" tabindex="-1" data-m="key">SSH key</span>
+                      <span role="radio" tabindex="-1" data-m="keyphrase">Key + passphrase</span><span role="radio" tabindex="-1" data-m="otp">One-time code</span>
+                    </div></div>
+                </div>
+                <div class="g2" data-mp="password">
+                  <div class="field" data-f="pass"><label for="f-pass">Password</label>
+                    <div class="inp-wrap"><input class="inp" type="password" id="f-pass" data-k="pass" autocomplete="new-password">
+                      <button type="button" class="iconbtn sm" data-eye="f-pass" title="Show password" aria-label="Show password"><i data-icon="eye"></i></button></div>
+                    <p class="help">Sealed in the vault when you save. Showing it later needs your PIN.</p></div>
+                </div>
+                <div class="g2" data-mp="key keyphrase">
+                  <div class="field"><label for="f-key">Key</label>
+                    <select class="inp" id="f-key" data-k="key">
+                      <option value="id_ed25519">id_ed25519 · this computer</option><option value="id_rsa_work">id_rsa_work · this computer</option>
+                    </select>
+                    <p class="help" id="f-key-help"></p></div>
+                  <div class="field" data-f="phrase" data-mp="keyphrase"><label for="f-phrase">Passphrase</label>
+                    <div class="inp-wrap"><input class="inp" type="password" id="f-phrase" data-k="phrase" autocomplete="new-password">
+                      <button type="button" class="iconbtn sm" data-eye="f-phrase" title="Show passphrase" aria-label="Show passphrase"><i data-icon="eye"></i></button></div>
+                    <p class="help">Unlocks the key; sealed in the vault when you save.</p></div>
+                </div>
+                <p class="wz-hint info wz-pane-note" data-mp="otp"><i data-icon="keypad"></i><span>The server asks its own questions at each login (keyboard-interactive), such as a one-time code. You answer them when you connect; nothing is saved.</span></p>
+              </div>
+            </div>
+
+            <details class="wz-more" id="wzMore">
+              <summary><i data-icon="chevright" class="chev"></i>More<span class="opt">only if your server needs it</span><span class="hint">start folder, command after login, keep-alive, extra prompts, old algorithms</span></summary>
+              <div class="wz-in g2">
+                <div class="field"><label for="f-start">Start folder</label>
+                  <input class="inp mono" id="f-start" data-k="start" placeholder="your home folder" autocomplete="off" spellcheck="false">
+                  <p class="help">Where the terminal and Files open.</p></div>
+                <div class="field"><label for="f-cmd">Command after login</label>
+                  <input class="inp mono" id="f-cmd" data-k="cmd" placeholder="for example: tmux attach" autocomplete="off" spellcheck="false">
+                  <p class="help">Runs each time you log in.</p></div>
+                <div class="field"><label for="f-keep">Keep-alive</label>
+                  <select class="inp" id="f-keep" data-k="keep"><option value="30">Every 30 s</option><option value="60">Every 60 s</option><option value="0">Off</option></select>
+                  <p class="help">Keeps idle connections from being dropped.</p></div>
+                <div class="field"><label for="f-prompt">Extra login prompts</label>
+                  <select class="inp" id="f-prompt" data-k="prompt">
+                    <option value="none">None</option><option value="otp">One-time code: ask me each time</option><option value="fixed">Fixed answer: keep it in the vault</option>
+                  </select>
+                  <p class="help">If the server asks something after the password.</p></div>
+                <div class="field" data-pp="otp fixed"><label for="f-ptext">The server's question</label>
+                  <input class="inp mono" id="f-ptext" data-k="promptText" placeholder="for example: Verification code:" autocomplete="off" spellcheck="false"></div>
+                <div class="field" data-pp="fixed"><label for="f-pans">Answer</label>
+                  <div class="inp-wrap"><input class="inp" type="password" id="f-pans" data-k="promptAns" autocomplete="new-password">
+                    <button type="button" class="iconbtn sm" data-eye="f-pans" title="Show answer" aria-label="Show answer"><i data-icon="eye"></i></button></div></div>
+                <div class="wz-row"><button type="button" class="switch" role="switch" aria-checked="false" id="wzLegacy" aria-labelledby="l-legacy"></button>
+                  <span><b id="l-legacy">Allow old algorithms</b><small>Only for old servers that refuse to connect (ssh-rsa, diffie-hellman-group14-sha1). Less safe, so it is off unless you turn it on.</small></span></div>
+              </div>
+            </details>
+          </section>
+
+          <!-- 4 Test & save -->
+          <section class="wz-step" data-step="4" hidden>
+            <div class="box wz-test">
+              <div class="cardh"><i data-icon="activity"></i>Connection test<span class="hint" id="wzTestFor"></span>
+                <span class="end"><span id="wzTestBadge" role="status" aria-live="polite"></span><button type="button" class="btn sm soft" id="wzRetest"><i data-icon="refresh"></i>Test again</button></span></div>
+              <ol class="tlist" id="wzChecks"></ol>
+            </div>
+          </section>
+        </div>
+
+        <aside class="wz-prev" aria-label="Route preview">
+          <section class="box">
+            <div class="cardh"><i data-icon="route"></i>Route<span class="end" id="wzRouteBadge"></span></div>
+            <div class="rt" id="wzRt"></div>
+            <ul class="wz-notes" id="wzNotes"></ul>
+          </section>
+          <section class="box wz-vault" id="wzVault">
+            <div class="cardh"><i data-icon="lock"></i>Saved logins</div>
+            <p>Server and VPN passwords have to be sent when you connect, so they can't be hashed. They're encrypted with AES-256-GCM using a key that only your password and PIN can unlock.</p>
+            <p>Showing a saved password later needs your PIN, and it shows for 30 seconds.</p>
+          </section>
+          <section class="box wz-ok" id="wzOk" hidden></section>
+        </aside>
+      </div>
+
+      <footer class="wz-foot">
+        <a class="btn ghost" href="servers.html">Cancel</a>
+        <span class="hint" id="wzFootHint"></span>
+        <span class="end">
+          <button type="button" class="btn" id="wzBack"><i data-icon="chevleft"></i>Back</button>
+          <button type="button" class="btn primary" id="wzNext"><span>Next</span><i data-icon="chevright"></i></button>
+          <button type="button" class="btn soft" id="wzSaveGo" hidden><i data-icon="play"></i>Save and connect</button>
+          <button type="button" class="btn primary" id="wzSave" hidden><i data-icon="check"></i>Save</button>
+        </span>
+      </footer>
+    </main>
+  </div>
+</div></div>
+</body>
+</html>

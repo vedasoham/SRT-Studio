@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-os="ubuntu">
+<head>
+<meta charset="utf-8">
+<title>Sign in — Remote Connect</title>
+<meta name="claude:search" content="Mock-up of the Remote Connect sign-in screen: email and password, with show password, a Caps Lock hint and a Forgot password link. A sign-in can last 4 days on this computer, while the 6-digit PIN is still asked at every start. A second state shows the calm notice that the 4-day sign-in has ended.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="fusion.css">
+<script src="pages.js" defer></script>
+<script src="../assets/mock.js" defer></script>
+<script src="auth.js" defer></script>
+<script src="shell.js" defer></script>
+<style>
+  /* "Stay signed in": a real checkbox drawn with the shared .check */
+  .ck { position: relative; display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 18px; padding: 10px 12px; border-radius: 12px;
+    background: var(--surface-2); border: 1px solid var(--border); cursor: pointer; font-size: 12.5px; line-height: 1.4; }
+  .ck input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+  .ck .check { margin-top: 1px; }
+  .ck .check:not(.on) .ic { opacity: 0; }
+  .ck input:focus-visible + .check { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ck b { display: block; font-weight: 600; }
+  .ck small { display: block; margin-top: 1px; color: var(--muted); font-size: 11.5px; }
+  @container auth (max-height: 700px) { .ck { margin-bottom: 14px; padding: 8px 12px; } }
+</style>
+</head>
+<body data-page="signin" data-chrome="auth">
+<div class="stage"><div class="window">
+  <div class="body"><div class="auth">
+    <div data-include="auth-brand" data-title="Welcome back. Your servers are waiting."></div>
+    <main class="auth-main">
+      <section class="view">
+        <form class="auth-card" id="f-signin" novalidate>
+          <div class="banner" id="si-expired" role="status" hidden>
+            <i data-icon="clock"></i>
+            <div class="txt"><b>Your 4-day sign-in has ended</b>For your safety, please sign in again (last sign-in Dec&nbsp;13).</div>
+          </div>
+          <h1 tabindex="-1">Sign in</h1>
+          <p class="lead">Use the email you signed up with. Your password is never filled in for you.</p>
+
+          <div class="field" data-f="email">
+            <label for="si-email">Email</label>
+            <input class="inp" id="si-email" type="email" name="email" autocomplete="username" spellcheck="false" value="you@example.com"
+              aria-describedby="si-email-e">
+            <div class="err-msg" id="si-email-e" hidden></div>
+          </div>
+          <div class="field" data-f="pw">
+            <div class="lbl-row"><label class="lbl" for="si-pw">Password</label><a class="link" href="forgot.html">Forgot password?</a></div>
+            <div class="inp-wrap">
+              <input class="inp" id="si-pw" type="password" name="password" autocomplete="current-password" aria-describedby="si-pw-e">
+              <button type="button" class="iconbtn sm" id="si-eye" aria-controls="si-pw"></button>
+            </div>
+            <div class="caps" id="si-caps" hidden><i data-icon="alert"></i>Caps Lock is on</div>
+            <div class="err-msg" id="si-pw-e" role="alert" hidden></div>
+          </div>
+          <label class="ck" for="si-stay">
+            <input type="checkbox" id="si-stay" checked aria-describedby="si-stay-h">
+            <span class="check on" aria-hidden="true"><i data-icon="check"></i></span>
+            <span><b>Stay signed in on this computer for 4&nbsp;days</b><small id="si-stay-h">Your PIN is still asked every time the app starts.</small></span>
+          </label>
+          <button class="btn primary block" type="submit">Sign in</button>
+        </form>
+        <p class="auth-foot">This app has one account, created when it first started.</p>
+      </section>
+    </main>
+  </div></div>
+</div></div>
+<script>
+  document.addEventListener('rc:ready', () => {
+    const A = window.RCA, $ = id => document.getElementById(id);
+    const acct = A.account();
+    $('si-expired').hidden = RC.state() !== 'expired';
+
+    const email = $('si-email'), pw = $('si-pw'), stay = $('si-stay');
+    email.value = acct.email;
+    A.eye($('si-eye'), [pw]);
+    A.caps([pw], $('si-caps'));
+
+    // 4 days, or only until the app closes; the PIN is asked at every start either way
+    const paintStay = () => {
+      stay.nextElementSibling.classList.toggle('on', stay.checked);
+      $('si-stay-h').textContent = stay.checked ? 'Your PIN is still asked every time the app starts.'
+        : 'You sign in with your password and PIN every time the app starts.';
+    };
+    stay.addEventListener('change', paintStay);
+    paintStay();
+
+    let wrong = false;   // the last try did not match; cleared as soon as you type again
+    const form = $('f-signin');
+    form.addEventListener('input', e => { if (e.target === pw || e.target === email) wrong = false; }, true);
+    const f = A.form(form, {
+      check: () => {
+        const e = email.value.trim();
+        return {
+          email: !e ? 'Enter your email.' : !A.isEmail(e) ? 'Enter an email like name@example.com.' : '',
+          pw: !pw.value ? 'Type your password.' : wrong ? "That email and password don't match. Check Caps Lock and try again." : '',
+        };
+      },
+      submit: btn => {
+        const done = A.busy(btn, 'Signing in…');
+        setTimeout(() => {
+          // the app checks the password against its salted Argon2id hash; here any 12+ characters pass
+          if (email.value.trim().toLowerCase() === acct.email.toLowerCase() && [...pw.value].length >= 12) {
+            location.href = 'pin.html';
+            return;
+          }
+          done();
+          wrong = true;
+          f.paint();
+          pw.select();
+          pw.focus();
+        }, 650);
+      },
+    });
+    pw.focus({ preventScroll: true });
+  });
+</script>
+</body>
+</html>

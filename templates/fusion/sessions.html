@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-os="ubuntu">
+<head>
+<meta charset="utf-8">
+<title>Sessions — Remote Connect</title>
+<meta name="claude:search" content="Main screen of a desktop SSH terminal and SFTP tool mock-up. Colour-coded session tabs, one compact header with the host key, login and VPN route, and a big terminal with Find, Snippets, Split and Reconnect. One panel with telemetry, server info and route, port forwards, session history and work notes docks at the bottom, right, left or top of the terminal, by buttons or by dragging, and resizes with a splitter.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="fusion.css">
+<link rel="stylesheet" href="workspace.css">
+<script src="pages.js" defer></script>
+<script src="../assets/mock.js" defer></script>
+<script src="notes.js" defer></script>
+<script src="workspace.js" defer></script>
+<script src="shell.js" defer></script>
+</head>
+<body data-page="sessions">
+<div class="stage"><div class="window">
+  <div class="body">
+    <!-- the #hash is the panel state: <position>-<tab>, e.g. #right-notes (empty = bottom, Telemetry) -->
+    <div data-include="workspace" data-host="aws-prod" data-hash="dock"></div>
+  </div>
+</div></div>
+</body>
+</html>

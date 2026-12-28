@@ -1,0 +1,6 @@
+# built files
+build/
+# npm installs these; gui/frontend/vendor.sh copies what the window needs into dist/vendor
+gui/frontend/node_modules/
+gui/frontend/dist/vendor/
+*.syso

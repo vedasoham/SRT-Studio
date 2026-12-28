@@ -1,0 +1,16 @@
+# Python caches (docs/build_requirements_pdf.py and the test scripts make them)
+__pycache__/
+*.pyc
+
+# Safety net: the app's data file, VPN profiles and keys never belong in git.
+# To add such a file on purpose (a test fixture, say): git add -f FILE
+*.db
+*.db-wal
+*.db-shm
+*.ovpn
+*.pem
+*.key
+*.p12
+id_rsa*
+id_ecdsa*
+id_ed25519*

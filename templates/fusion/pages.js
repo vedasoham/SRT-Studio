@@ -1,0 +1,58 @@
+/* Remote Connect — fused template v2: the pages, in order.
+   Read by shell.js (preview bar), ../index.html (gallery) and ../make-screenshots.sh (through node).
+   states: other looks of the same page, opened with page.html#hash. The first state is the plain page. */
+const RC_PAGES = [
+  /* start-up: shown before the app opens */
+  { id: 'signup', group: 'start', name: 'Sign up',
+    desc: 'First start: create the account that protects the app. Name, email (your sign-in ID), password, 2 security questions, then a recovery code to print.',
+    states: [{ hash: '', name: 'Account' }, { hash: 'questions', name: 'Security questions' }, { hash: 'code', name: 'Recovery code' }] },
+  { id: 'signin', group: 'start', name: 'Sign in',
+    desc: 'Email and password. A sign-in lasts 4 days on this computer; the PIN is still asked at every start.',
+    states: [{ hash: '', name: 'Sign in' }, { hash: 'expired', name: '4 days passed' }] },
+  { id: 'forgot', group: 'start', name: 'Forgot password',
+    desc: 'Enter your email, answer your 2 security questions or type your printed recovery code, and a one-time reset link is sent to your email.',
+    states: [{ hash: '', name: 'Email' }, { hash: 'questions', name: 'Questions' }, { hash: 'code', name: 'Recovery code' }, { hash: 'sent', name: 'Link sent' }] },
+  { id: 'reset', group: 'start', name: 'Reset password',
+    desc: 'The private page the email link opens inside the app. Choose a new password, then sign in again.',
+    states: [{ hash: '', name: 'New password' }, { hash: 'done', name: 'Done' }, { hash: 'expired', name: 'Link expired' }] },
+  { id: 'pin', group: 'start', name: 'PIN',
+    desc: 'Asked every time the app starts. Nothing opens without it. 5 wrong PINs and you must sign in with your password.',
+    states: [{ hash: '', name: 'Enter PIN' }, { hash: 'wrong', name: 'Wrong PIN' }, { hash: 'locked', name: 'Locked' }] },
+  { id: 'pin-new', group: 'start', name: 'New PIN',
+    desc: 'Every 30 days you choose a new PIN. Your last 3 PINs cannot be used again.',
+    states: [{ hash: '', name: '30 days passed' }, { hash: 'reused', name: 'PIN used before' }, { hash: 'first', name: 'First PIN' }] },
+
+  /* the app */
+  { id: 'sessions', group: 'app', name: 'Sessions',
+    desc: 'Session tabs and a big terminal. Telemetry, info, ports, history and work notes sit in one panel you can dock at the bottom, right, left or top.',
+    states: [{ hash: '', name: 'Bottom · Telemetry' }, { hash: 'right-notes', name: 'Right · Notes' },
+      { hash: 'left-info', name: 'Left · Info' }, { hash: 'top-history', name: 'Top · History' }, { hash: 'bottom-ports', name: 'Bottom · Ports' }] },
+  { id: 'files', group: 'app', name: 'Files',
+    desc: 'This computer and the server side by side. Select many, make, rename and delete folders. A short queue with disk, memory and network next to it; Queue & history shows every transfer.',
+    states: [{ hash: '', name: 'Select' }, { hash: 'rename', name: 'Rename' }, { hash: 'newfolder', name: 'New folder' }, { hash: 'delete', name: 'Delete' },
+      { hash: 'queue', name: 'Queue & history' }] },
+  { id: 'servers', group: 'app', name: 'Servers',
+    desc: 'Every server with its route and live load, when you were logged in, for how long and when you disconnected, and its own notes.',
+    states: [{ hash: '', name: 'Week' }, { hash: 'day', name: 'Day' }, { hash: 'month', name: 'Month' }, { hash: 'year', name: 'Year' }] },
+  { id: 'server-new', group: 'app', name: 'Add server',
+    desc: 'Four short steps: address, an optional VPN route with its own VPN login, the SSH login, then a test. Errors point to the field to fix.',
+    states: [{ hash: '', name: '1 Address' }, { hash: 'route', name: '2 Route' }, { hash: 'login', name: '3 Login' },
+      { hash: 'test-error', name: '4 Test failed' }, { hash: 'test-ok', name: '4 Test passed' }] },
+  { id: 'tunnels', group: 'app', name: 'VPN & logs',
+    desc: 'VPN profiles, which servers use each one with their own VPN login, and the connection logs for every VPN, SSH and file session.',
+    states: [{ hash: '', name: 'All logs' }, { hash: 'errors', name: 'Errors only' }] },
+  { id: 'connect', group: 'app', name: 'Connect via VPN',
+    desc: 'Opening a server behind a VPN: the VPN starts with this server\'s own VPN login, asks for the code, then SSH opens.',
+    states: [{ hash: '', name: 'Code needed' }, { hash: 'failed', name: 'Failed' }] },
+  { id: 'palette', group: 'app', name: 'Quick connect',
+    desc: 'Ctrl+P or the top search: find a server, a file or an action and open it.', states: [] },
+  { id: 'keys', group: 'app', name: 'Keys & passwords',
+    desc: 'Each connection keeps its own VPN and SSH login, sealed in the vault. The last test shows which work and which do not.',
+    states: [{ hash: '', name: 'Logins' }, { hash: 'reveal', name: 'Show password' }] },
+  { id: 'settings', group: 'app', name: 'Settings',
+    desc: 'Account and sign-in, PIN and lock, look and size, terminal, files and the transfer rules, VPN plugins and connections.',
+    states: [{ hash: '', name: 'Account' }, { hash: 'pin', name: 'PIN & lock' }, { hash: 'appearance', name: 'Appearance' },
+      { hash: 'files', name: 'Files & transfers' }] },
+];
+if (typeof module === 'object' && module.exports) module.exports = RC_PAGES;
+else window.RC_PAGES = RC_PAGES;

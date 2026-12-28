@@ -1,0 +1,12 @@
+{
+  "name": "srt-studio-window",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Front end of the SRT Studio window: plain HTML, CSS and JS; xterm.js is copied in by vendor.sh",
+  "dependencies": {
+    "@xterm/xterm": "^5.5.0",
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/addon-search": "~0.15.0",
+    "@xterm/addon-unicode11": "~0.8.0"
+  }
+}

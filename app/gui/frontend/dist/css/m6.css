@@ -1,0 +1,57 @@
+/* M6: port forwards, editing server files, following the terminal, Notes & data */
+
+/* ---------- port forwards (dock Ports tab, Servers page) ---------- */
+.dock-ports { padding: 2px 4px; }
+.fw { display: flex; flex-direction: column; min-width: 0; }
+.fw-h { display: flex; align-items: center; gap: 8px; padding: 8px 14px 6px; }
+.dock-ports .fw-h { padding: 2px 4px 8px; }
+.fw-sub { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.fw-h .end { margin-left: auto; display: flex; gap: 6px; flex: none; }
+.fw-list { display: flex; flex-direction: column; }
+.fw-row { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 14px;
+  border-top: 1px solid color-mix(in oklab, var(--border) 60%, transparent); font-size: 12.5px; }
+.dock-ports .fw-row { padding: 7px 4px; }
+.fw-row .meta { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+.fw-row .meta b { display: flex; align-items: center; gap: 7px; font-weight: 600; min-width: 0; }
+.fw-row .meta b .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fw-row .mono { font: 11.5px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fw-row .mono .arr { color: var(--faint); }
+.fw-row .st { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fw-row[data-state="waiting"] .st, .fw-row[data-state="no-answer"] .st { color: var(--warn); }
+.fw-row .acts { display: flex; align-items: center; gap: 6px; }
+.fw-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--border); }
+.fw-dot.ok { background: var(--ok-fill); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ok-fill) 25%, transparent); }
+.fw-dot.warn { background: var(--warn-fill); }
+.fw-tag { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-text); flex: none; }
+.fw-empty { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; color: var(--muted); font-size: 12px;
+  border-top: 1px solid color-mix(in oklab, var(--border) 60%, transparent); }
+.fw-empty b { color: var(--text); font-size: 12.5px; }
+.dock-ports .fw-empty { padding: 10px 4px; }
+.fw-found { margin: 6px 10px 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+.fw-find-h { display: flex; align-items: center; gap: 8px; padding: 7px 10px; font-size: 12px; }
+.fw-find-h .ic { width: 14px; height: 14px; color: var(--muted); }
+.fw-find-h .end { margin-left: auto; }
+.fw-lrow { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 10px; font-size: 12px;
+  border-top: 1px solid color-mix(in oklab, var(--border) 60%, transparent); }
+.fw-lrow .mono { font: 600 12px var(--mono); }
+.fw-lrow .meta { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.fw-lrow small { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fw-hint { margin: 8px 14px 12px; font-size: 11.5px; }
+.dock-ports .fw-hint { margin: 8px 4px 4px; }
+.fw.compact .fw-row { grid-template-columns: 10px minmax(0, 1fr); }
+.fw.compact .fw-row .acts { grid-column: 2; }
+.fw-dlg .fields2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px; }
+.fw-dlg .srow { padding: 10px 0 0; border-top: 0; }
+.sv-fwd .fw-h { padding-top: 0; }
+
+/* ---------- Files: editing here, following the terminal ---------- */
+.fx-est { width: 8px; height: 8px; border-radius: 50%; margin-left: auto; flex: none; background: var(--surface-3); }
+.fx-est.saved { background: var(--ok-fill); }
+.fx-est.saving { background: var(--accent); animation: rc-pulse 1s ease-in-out infinite; }
+.fx-est.waiting, .fx-est.failed { background: var(--warn-fill); }
+.fx-est.conflict { background: var(--err); }
+@keyframes rc-pulse { 50% { opacity: .35; } }
+.fx-follow { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 99px; flex: none;
+  font-size: 11px; font-weight: 600; color: var(--muted); background: var(--surface-2); }
+.fx-follow .ic { width: 12px; height: 12px; }
+.fx-follow.on { color: var(--accent-text); background: var(--accent-soft); }

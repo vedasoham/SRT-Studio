@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-os="ubuntu">
+<head>
+<meta charset="utf-8">
+<title>10 · Quick Launcher — Remote Connect templates</title>
+<meta name="claude:search" content="A desktop mock-up of a lightweight tray app: a glass quick launcher listing recent servers, a tray popover with VPN switches and transfers, and a small session window on an Ubuntu or Windows desktop. One of ten layout ideas for a light SSH and SFTP tool, shown in light or dark on Ubuntu or Windows.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="assets/base.css">
+<script src="assets/mock.js" defer></script>
+<style>
+  :root { --accent: #0D9488; --accent-2: #F43F5E; }
+  .desktop { flex: 1; position: relative; overflow: hidden; border-radius: var(--win-radius); box-shadow: var(--shadow); }
+  html[data-theme="light"] .desktop {
+    background: radial-gradient(700px 420px at 80% 20%, color-mix(in oklab, var(--accent-2) 55%, white), transparent 70%),
+      radial-gradient(800px 500px at 15% 90%, color-mix(in oklab, var(--accent) 60%, white), transparent 70%),
+      linear-gradient(135deg, color-mix(in oklab, var(--accent) 35%, white), color-mix(in oklab, var(--accent-2) 30%, white)); }
+  html[data-theme="dark"] .desktop {
+    background: radial-gradient(700px 420px at 80% 20%, color-mix(in oklab, var(--accent-2) 45%, #06080d), transparent 70%),
+      radial-gradient(800px 500px at 15% 90%, color-mix(in oklab, var(--accent) 50%, #06080d), transparent 70%),
+      linear-gradient(135deg, #0a1a1c, #1c0c14); }
+  .glass { background: color-mix(in oklab, var(--surface) 90%, transparent); backdrop-filter: blur(22px); border: 1px solid var(--border);
+    box-shadow: var(--shadow); border-radius: calc(var(--win-radius) + 2px); }
+
+  /* Ubuntu top bar */
+  .ubar { position: absolute; inset: 0 0 auto; height: 30px; display: flex; align-items: center; padding: 0 8px; background: #0B0B0D; color: #F2F2F2; font-size: 12.5px; z-index: 5; }
+  .ubar .act { padding: 3px 12px; border-radius: 99px; background: rgba(255, 255, 255, .14); font-weight: 600; }
+  .ubar .clock { position: absolute; left: 50%; transform: translateX(-50%); font-weight: 600; }
+  .ubar .tray { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+  .ti { display: grid; place-items: center; width: 28px; height: 22px; border-radius: 99px; }
+  .ti .ic { width: 15px; height: 15px; }
+  .ti.on { background: var(--accent); color: #fff; }
+  /* Windows taskbar */
+  .wbar { position: absolute; inset: auto 0 0; height: 48px; display: flex; align-items: center; justify-content: center; z-index: 5;
+    background: color-mix(in oklab, var(--surface) 82%, transparent); backdrop-filter: blur(20px); border-top: 1px solid var(--border); }
+  .wbar .wi { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 6px; margin: 0 2px; }
+  .wbar .wi .ic { width: 20px; height: 20px; }
+  .wbar .wi.on { background: color-mix(in oklab, var(--text) 8%, transparent); }
+  .wbar .wi.on::after { content: ""; position: absolute; bottom: 2px; width: 16px; height: 3px; border-radius: 3px; background: var(--accent); }
+  .wbar .wtray { position: absolute; right: 12px; display: flex; align-items: center; gap: 6px; font-size: 11.5px; text-align: right; line-height: 1.3; }
+  html[data-os="ubuntu"] .wbar, html[data-os="windows"] .ubar { display: none; }
+
+  .appico { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; color: #fff; flex: none;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+  .appico .ic { width: 17px; height: 17px; stroke-width: 2.2; }
+
+  .launcher { position: absolute; top: 84px; left: 34%; transform: translateX(-50%); width: 640px; z-index: 4; overflow: hidden; }
+  html[data-os="windows"] .launcher { top: 60px; }
+  .lin { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 16px; border-bottom: 1px solid var(--border); font-size: 16px; color: var(--faint); }
+  .lin .caret { width: 2px; height: 22px; background: var(--accent); margin-left: -8px; }
+  .lin .kbd { margin-left: auto; }
+  .lgroup { padding: 10px 18px 4px; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+  .li { display: flex; align-items: center; gap: 12px; margin: 0 8px; padding: 7px 10px; border-radius: 10px; }
+  .li.on { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  .li .srv-ico, .li .pico { width: 32px; height: 32px; }
+  .pico { display: grid; place-items: center; border-radius: 9px; flex: none; color: var(--accent-text); background: var(--accent-soft); }
+  .li .meta { flex: 1; display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+  .li .meta small { color: var(--muted); font-size: 11.5px; }
+  .li .meta small.warn { color: var(--warn); }
+  .lfoot { display: flex; gap: 16px; padding: 10px 18px; margin-top: 8px; border-top: 1px solid var(--border); background: var(--surface-2); font-size: 11.5px; color: var(--muted); }
+  .lfoot span { display: flex; align-items: center; gap: 6px; }
+
+  .traypop { position: absolute; top: 38px; right: 10px; width: 340px; z-index: 6; overflow: hidden; }
+  html[data-os="windows"] .traypop { top: auto; bottom: 58px; }
+  .tp-h { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  .tp-h .end { margin-left: auto; }
+  .traypop .label { padding-top: 10px; }
+  .traypop .xfer { grid-template-columns: 22px 1fr; row-gap: 5px; border: 0; }
+  .traypop .xfer .bar, .traypop .xfer .info { grid-column: 2; text-align: left; }
+  .sess { display: flex; align-items: center; gap: 10px; margin: 0 8px; padding: 6px 8px; }
+  .sess .meta { flex: 1; display: flex; flex-direction: column; line-height: 1.3; }
+  .sess small { color: var(--muted); font-size: 11.5px; }
+  .sess .srv-ico { width: 26px; height: 26px; }
+  .tp-f { display: flex; gap: 8px; padding: 12px 14px; margin-top: 6px; border-top: 1px solid var(--border); background: var(--surface-2); }
+  .tp-f .btn { flex: 1; justify-content: center; }
+
+  .mini { position: absolute; left: 3%; bottom: 26px; width: 500px; height: 228px; display: flex; flex-direction: column; overflow: hidden; z-index: 3; }
+  html[data-os="windows"] .mini { bottom: 66px; }
+  .mini .titlebar { height: 34px; }
+  .mini .tb-title { font-size: 12px; }
+  .mini .term { font-size: 11.5px; }
+  html[data-os="ubuntu"] .mini .winctl span { width: 18px; height: 18px; }
+  html[data-os="ubuntu"] .mini .winctl .ic { width: 11px; height: 11px; }
+</style>
+</head>
+<body data-template="10">
+<div class="stage"><div class="desktop">
+  <div class="ubar">
+    <span class="act">Activities</span>
+    <span class="clock">Wed 16 Dec  19:42</span>
+    <span class="tray"><span class="ti on"><i data-icon="terminal"></i></span><span class="ti"><i data-icon="shieldcheck"></i></span><span class="ti"><i data-icon="globe"></i></span><span class="ti"><i data-icon="power"></i></span></span>
+  </div>
+  <div class="wbar">
+    <span class="wi"><i data-icon="grid"></i></span>
+    <span class="wi"><i data-icon="search"></i></span>
+    <span class="wi"><i data-icon="folder"></i></span>
+    <span class="wi on"><i data-icon="terminal"></i></span>
+    <span class="wtray"><span class="ti on"><i data-icon="terminal"></i></span><i data-icon="shieldcheck"></i><span>19:42<br>16-12-2026</span></span>
+  </div>
+
+  <div class="mini glass term-dark">
+    <header class="titlebar">
+      <div class="tb-title">aws-prod <small>Remote Connect</small></div>
+      <div class="tb-end"><span class="badge ovpn">OpenVPN</span></div>
+      <div class="winctl"></div>
+    </header>
+    <div data-render="terminal" data-host="aws-prod" data-lines="7"></div>
+  </div>
+
+  <div class="launcher glass">
+    <div class="lin"><span class="appico"><i data-icon="terminal"></i></span>Type a server, user@host or an action…<span class="caret"></span><span class="kbd">Ctrl+Alt+R</span></div>
+    <div class="lgroup">Recent</div>
+    <div class="li on c-ovpn"><span class="srv-ico"><i data-icon="server"></i></span>
+      <span class="meta"><b>aws-prod</b><small>deploy@10.0.15.42 · Corp OpenVPN is up · online</small></span><span class="badge ovpn">OpenVPN</span><span class="kbd">Enter</span></div>
+    <div class="li c-lab"><span class="srv-ico"><i data-icon="server"></i></span>
+      <span class="meta"><b>lab-gpu-01</b><small>me@192.168.1.100 · direct · online</small></span><span class="badge lab">Direct</span></div>
+    <div class="li c-cisco"><span class="srv-ico"><i data-icon="server"></i></span>
+      <span class="meta"><b>hpc-cluster</b><small class="warn">Signs in to Campus Cisco first: browser, then Duo push</small></span><span class="badge cisco">Cisco</span></div>
+    <div class="li c-forti"><span class="srv-ico"><i data-icon="server"></i></span>
+      <span class="meta"><b>client-db</b><small class="warn">Asks for your FortiToken code, then connects</small></span><span class="badge forti">Fortinet</span></div>
+    <div class="lgroup">Actions</div>
+    <div class="li"><span class="pico"><i data-icon="upload"></i></span><span class="meta"><b>Upload files to aws-prod…</b></span><span class="kbd">Ctrl+U</span></div>
+    <div class="li"><span class="pico"><i data-icon="folder"></i></span><span class="meta"><b>Open files on aws-prod</b></span><span class="kbd">Ctrl+Enter</span></div>
+    <div class="li"><span class="pico"><i data-icon="shield"></i></span><span class="meta"><b>Connect a VPN only…</b></span></div>
+    <div class="lfoot"><span><span class="kbd">Enter</span> terminal</span><span><span class="kbd">Ctrl+Enter</span> files</span><span><span class="kbd">Tab</span> actions</span><span><span class="kbd">Esc</span> close</span></div>
+  </div>
+
+  <div class="traypop glass">
+    <div class="tp-h"><span class="appico"><i data-icon="terminal"></i></span><b>Remote Connect</b><span class="end badge acc">2 sessions</span></div>
+    <div class="label">VPN</div>
+    <div data-render="vpns"></div>
+    <div class="label">Transfer</div>
+    <div data-render="transfers" data-count="1"></div>
+    <div class="label">Sessions</div>
+    <div class="sess c-lab"><span class="srv-ico"><i data-icon="server"></i></span><span class="meta"><b>lab-gpu-01</b><small>terminal + files</small></span><span class="dot on"></span></div>
+    <div class="sess c-ovpn"><span class="srv-ico"><i data-icon="server"></i></span><span class="meta"><b>aws-prod</b><small>terminal</small></span><span class="dot on"></span></div>
+    <div class="tp-f"><span class="btn grad sm">Open window</span><span class="btn sm"><i data-icon="bolt"></i>Quick connect</span></div>
+  </div>
+</div></div>
+</body>
+</html>

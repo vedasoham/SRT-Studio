@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-os="ubuntu">
+<head>
+<meta charset="utf-8">
+<title>Forgot password — Remote Connect</title>
+<meta name="claude:search" content="Mock-up of the Remote Connect forgot-password flow. Enter the account email, then answer the 2 security questions chosen at sign-up or type the printed recovery code instead (3 tries in all), and a one-time reset link is emailed. The link works once, expires after 15 minutes and opens a private page in the app; a 6-digit code from the same email is the fallback.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="fusion.css">
+<script src="pages.js" defer></script>
+<script src="../assets/mock.js" defer></script>
+<script src="auth.js" defer></script>
+<script src="shell.js" defer></script>
+<style>
+  /* step 2: the question itself is the label */
+  .field > label.qlabel { font-size: 13px; font-weight: 600; color: var(--text); }
+  .tries { display: flex; align-items: flex-start; gap: 8px; margin: 2px 0 14px; font-size: 12px; color: var(--muted); }
+  .tries .ic { flex: none; width: 14px; height: 14px; margin-top: 1px; color: var(--accent-text); }
+  #fq-status > span, #fc-status > span { text-wrap: pretty; }
+  /* the other way through step 2: the printed recovery code */
+  .alt { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; margin: -4px 0 14px; font-size: 12.5px; color: var(--muted); }
+  .alt .ic { flex: none; width: 14px; height: 14px; color: var(--accent-text); }
+  #fc-code { font-family: var(--mono); letter-spacing: .06em; }
+  #fc-code::placeholder { letter-spacing: .06em; }
+  /* step 3: what to expect, resend, and the code for when the link does not open the app */
+  .facts { display: grid; gap: 9px; margin: 0 0 14px; padding: 0; list-style: none; font-size: 12.5px; line-height: 1.45; }
+  .facts li { display: flex; align-items: flex-start; gap: 10px; }
+  .facts .ic { flex: none; width: 16px; height: 16px; margin-top: 1px; color: var(--accent-text); }
+  .facts li > span { text-wrap: balance; }
+  .resend { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 6px 6px 12px; border-radius: 10px;
+    background: var(--surface-2); font-size: 12px; color: var(--muted); }
+  .resend .btn { min-width: 124px; justify-content: center; font-variant-numeric: tabular-nums; }
+  .or { display: flex; align-items: center; gap: 10px; margin: 18px 0 6px; font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .code-lbl { margin: 0 0 12px; text-align: center; font-size: 12.5px; color: var(--muted); }
+  #fs-code { margin-bottom: 16px; }
+  .digits > input { caret-color: var(--accent); }
+  .digits > input.has { border-color: color-mix(in oklab, var(--accent) 50%, var(--border)); }
+  .digits.good > input { border-color: var(--ok); }
+  @container auth (max-height: 700px) {
+    .facts { gap: 6px; margin-bottom: 12px; }
+    .alt { margin-bottom: 10px; }
+    .or { margin-top: 14px; }
+    .code-lbl { margin-bottom: 10px; }
+    .digits > input { height: 48px; }
+    #fs-code { margin-bottom: 12px; }
+  }
+</style>
+</head>
+<body data-page="forgot" data-chrome="auth">
+<div class="stage"><div class="window">
+  <div class="body"><div class="auth">
+    <div data-include="auth-brand" data-title="Locked out? Your email gets you back in."></div>
+    <main class="auth-main">
+
+      <!-- step 1: the account email -->
+      <section class="view" data-view="">
+        <form class="auth-card" id="f-email" novalidate>
+          <div class="steps" role="group" aria-label="Step 1 of 3">
+            <div class="steps-dots"><i class="on"></i><i></i><i></i></div>
+            <ol class="steps-lbl"><li class="on">1 · Email</li><li>2 · Questions</li><li>3 · Check email</li></ol>
+          </div>
+          <h1 tabindex="-1">Forgot your password?</h1>
+          <p class="lead">Enter the email you signed up with. After your 2&nbsp;security questions, or your printed recovery code, a reset link is emailed to you.</p>
+          <div class="field" data-f="email">
+            <label for="fe-email">Email</label>
+            <input class="inp" id="fe-email" type="email" name="email" autocomplete="username" spellcheck="false" value="you@example.com"
+              aria-describedby="fe-email-e">
+            <div class="err-msg" id="fe-email-e" role="alert" hidden></div>
+          </div>
+          <button class="btn primary block" type="submit">Continue<i data-icon="arrowright"></i></button>
+        </form>
+      </section>
+
+      <!-- step 2: the two security questions picked at sign-up -->
+      <section class="view" data-view="questions" hidden>
+        <form class="auth-card" id="f-answers" novalidate>
+          <div class="steps" role="group" aria-label="Step 2 of 3">
+            <div class="steps-dots"><i class="on"></i><i class="on"></i><i></i></div>
+            <ol class="steps-lbl"><li class="done"><i data-icon="check"></i>1 · Email</li><li class="on">2 · Questions</li><li>3 · Check email</li></ol>
+          </div>
+          <h1 tabindex="-1">Answer your security questions</h1>
+          <p class="lead">The 2 you picked when you signed up. Capitals and extra spaces don't matter.</p>
+          <div class="field" data-f="a1">
+            <label class="qlabel" for="fq-a1" id="fq-l1">What was the name of your first pet?</label>
+            <input class="inp" id="fq-a1" autocomplete="off" spellcheck="false" maxlength="80" value="biscuit" aria-describedby="fq-a1-e">
+            <div class="err-msg" id="fq-a1-e" hidden></div>
+          </div>
+          <div class="field" data-f="a2">
+            <label class="qlabel" for="fq-a2" id="fq-l2">In what city did your parents meet?</label>
+            <input class="inp" id="fq-a2" autocomplete="off" spellcheck="false" maxlength="80" value="Porto" aria-describedby="fq-a2-e">
+            <div class="err-msg" id="fq-a2-e" hidden></div>
+          </div>
+          <div class="tries" id="fq-status" role="status"></div>
+          <p class="alt"><i data-icon="key"></i>Don't remember the answers? <a href="#code">Use your printed recovery code</a></p>
+          <div class="btn-row">
+            <button type="button" class="btn" id="fq-back"><i data-icon="arrowleft"></i>Back</button>
+            <button type="submit" class="btn primary"><i data-icon="send"></i>Send reset link</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- step 2, the other way: the printed recovery code stands in for the answers -->
+      <section class="view" data-view="code" hidden>
+        <form class="auth-card" id="f-rcode" novalidate>
+          <div class="steps" role="group" aria-label="Step 2 of 3">
+            <div class="steps-dots"><i class="on"></i><i class="on"></i><i></i></div>
+            <ol class="steps-lbl"><li class="done"><i data-icon="check"></i>1 · Email</li><li class="on">2 · Recovery code</li><li>3 · Check email</li></ol>
+          </div>
+          <h1 tabindex="-1">Type your recovery code</h1>
+          <p class="lead">The code you printed at sign-up, or the newest one from Settings. It stands in for your 2&nbsp;answers.</p>
+          <div class="field" data-f="code">
+            <label for="fc-code">Recovery code</label>
+            <input class="inp" id="fc-code" autocomplete="off" autocapitalize="characters" spellcheck="false"
+              placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" aria-describedby="fc-code-h fc-code-e">
+            <div class="help" id="fc-code-h">24 characters. Capitals and dashes don't matter, and O counts as 0, I or L as 1.</div>
+            <div class="err-msg" id="fc-code-e" hidden></div>
+          </div>
+          <div class="tries" id="fc-status" role="status"></div>
+          <p class="alt"><i data-icon="question"></i>No code at hand? <a href="#questions">Answer your security questions</a></p>
+          <div class="btn-row">
+            <button type="button" class="btn" id="fc-back"><i data-icon="arrowleft"></i>Back</button>
+            <button type="submit" class="btn primary"><i data-icon="send"></i>Send reset link</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- step 3: the link is on its way -->
+      <section class="view" data-view="sent" hidden>
+        <div class="auth-card">
+          <div class="steps" role="group" aria-label="Step 3 of 3">
+            <div class="steps-dots"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+            <ol class="steps-lbl"><li class="done"><i data-icon="check"></i>1 · Email</li><li class="done"><i data-icon="check"></i><span id="fs-s2">2 · Questions</span></li>
+              <li class="on">3 · Check email</li></ol>
+          </div>
+          <span class="hero-ic"><i data-icon="mail"></i></span>
+          <h1 tabindex="-1">Check your email</h1>
+          <p class="lead">A reset link is on its way to <b id="fs-mail">y•••@example.com</b>.</p>
+          <ul class="facts">
+            <li><i data-icon="clock"></i><span>Reset links work once and expire after 15&nbsp;minutes. This one expires at <b id="fs-exp">18:57</b>.</span></li>
+            <li><i data-icon="lock"></i><span>Open it on this computer: it opens a private page inside Remote Connect.</span></li>
+          </ul>
+          <div class="resend">
+            <span>Nothing yet? Check your spam folder.</span>
+            <button type="button" class="btn sm" id="fs-resend" disabled>Resend in 1:00</button>
+          </div>
+          <form id="f-code" novalidate>
+            <div class="or">Link doesn't open the app?</div>
+            <p class="code-lbl" id="fs-code-l">Type the 6-digit code from the same email.</p>
+            <div class="digits" id="fs-code" role="group" aria-labelledby="fs-code-l">
+              <input aria-label="Digit 1"><input aria-label="Digit 2"><input aria-label="Digit 3"><input aria-label="Digit 4"><input aria-label="Digit 5"><input aria-label="Digit 6">
+            </div>
+            <button class="btn primary block" type="submit" disabled>Open the reset page</button>
+          </form>
+        </div>
+      </section>
+
+      <p class="auth-foot">Remembered it? <a href="signin.html">Back to sign in</a></p>
+    </main>
+  </div></div>
+</div></div>
+<script>
+  window.RC_HASH_LIVE = true;   // the steps switch in place
+  document.addEventListener('rc:ready', () => {
+    const A = window.RCA, $ = id => document.getElementById(id);
+    const acct = A.account();
+
+    /* step 1: must be the email this app was set up with */
+    const email = $('fe-email');
+    let notOurs = false;
+    $('f-email').addEventListener('input', () => { notOurs = false; }, true);
+    const f1 = A.form($('f-email'), {
+      check: () => {
+        const e = email.value.trim();
+        return { email: !e ? 'Enter your email.' : !A.isEmail(e) ? 'Enter an email like name@example.com.'
+          : notOurs ? "That isn't the email this app was set up with." : '' };
+      },
+      submit: () => {
+        if (email.value.trim().toLowerCase() !== acct.email.toLowerCase()) { notOurs = true; f1.paint(); email.focus(); return; }
+        steps.go('questions');
+      },
+    });
+
+    /* step 2: the 2 questions or the printed recovery code, 3 tries for both together */
+    const a1 = $('fq-a1'), a2 = $('fq-a2'), rcode = $('fc-code');
+    const statusOf = { questions: $('fq-status'), code: $('fc-status') };
+    $('fq-l1').textContent = A.QUESTIONS[acct.q[0]];
+    $('fq-l2').textContent = A.QUESTIONS[acct.q[1]];
+    if (!acct.sample) { a1.value = ''; a2.value = ''; }   // your own questions from Sign up: type the answers
+    let tries = 3, via = 'questions';
+    // wrong: which form just failed ('questions' or 'code'); the other one shows the plain count
+    const paintTries = wrong => {
+      const left = `${tries} ${tries === 1 ? 'try' : 'tries'} left`;
+      Object.entries(statusOf).forEach(([k, el]) => {
+        if (tries <= 0) {
+          el.className = 'note-err';
+          el.innerHTML = `${RC.icon('lock')}<span><b>No tries left.</b> For your safety, answers and recovery codes are paused for 30&nbsp;minutes.</span>`;
+        } else if (wrong === k) {
+          el.className = 'note-err';
+          el.innerHTML = k === 'code' ? `${RC.icon('alert')}<span>That isn't your newest recovery code. <b>${left}.</b></span>`
+            : `${RC.icon('alert')}<span>At least one answer doesn't match. <b>${left}.</b></span>`;
+        } else {
+          el.className = 'tries';
+          el.innerHTML = `${RC.icon('shield')}<span>${left}, for the ${k === 'code' ? 'code and the questions' : 'questions and the recovery code'} together. Then both pause for 30&nbsp;minutes.</span>`;
+        }
+      });
+      if (tries <= 0) [a1, a2, rcode].forEach(x => { x.disabled = true; });
+    };
+    paintTries('');
+    const f2 = A.form($('f-answers'), {
+      check: () => ({
+        a1: tries <= 0 || A.norm(a1.value) ? '' : 'Type your answer.',
+        a2: tries <= 0 || A.norm(a2.value) ? '' : 'Type your answer.',
+      }),
+      blocked: () => tries <= 0,
+      submit: btn => {
+        const done = A.busy(btn, 'Checking…');
+        setTimeout(() => {
+          done();
+          // the app compares salted Argon2id hashes; the mock compares stand-in fingerprints
+          if (A.fp(a1.value) === acct.fp[0] && A.fp(a2.value) === acct.fp[1]) { via = 'questions'; steps.go('sent'); return; }
+          tries -= 1;
+          paintTries('questions');
+          f2.paint(); f3.paint();
+          if (tries > 0) { a1.focus(); a1.select(); }
+        }, 650);
+      },
+    });
+    $('fq-back').addEventListener('click', () => steps.go(''));
+
+    // the code: only the newest one works (a new one printed in Settings ends the old one)
+    A.codeInput(rcode);
+    if (!RC.store.get('rc-auth-code')) rcode.value = A.SAMPLE_CODE;   // like the sample answers; after Sign up or Settings, type it
+    const f3 = A.form($('f-rcode'), {
+      check: () => {
+        if (tries <= 0) return { code: '' };
+        const v = A.normCode(rcode.value), bad = A.badCodeChars(rcode.value);
+        return { code: !v ? 'Type your recovery code.' : bad ? `Recovery codes have no ${bad[0]}. Check that character.`
+          : v.length < A.CODE_LEN ? `The code has ${A.CODE_LEN} characters. You've typed ${v.length}.` : '' };
+      },
+      blocked: () => tries <= 0,
+      submit: btn => {
+        const done = A.busy(btn, 'Checking…');
+        setTimeout(() => {
+          done();
+          // the app tries to open wrap D with it; the mock compares a stand-in fingerprint
+          if (A.codeOk(rcode.value)) { via = 'code'; steps.go('sent'); return; }
+          tries -= 1;
+          paintTries('code');
+          f2.paint(); f3.paint();
+          if (tries > 0) { rcode.focus(); rcode.select(); }
+        }, 650);
+      },
+    });
+    $('fc-back').addEventListener('click', () => steps.go(''));
+
+    /* step 3: resend after a minute; the code is the fallback when the link does not open the app */
+    $('fs-mail').textContent = A.mask(acct.email);
+    const resendBtn = $('fs-resend');
+    let resend = null;
+    const send = () => {
+      $('fs-exp').textContent = A.hhmm(A.now() + 15 * 60 * 1000);
+      if (resend) resend.stop();
+      resend = A.countdown(60, l => {
+        resendBtn.disabled = l > 0;
+        resendBtn.textContent = l ? `Resend in ${A.mmss(l)}` : 'Resend email';
+      });
+    };
+    resendBtn.addEventListener('click', () => { send(); RC.toast('New link sent. The earlier one no longer works.'); });
+    const codeForm = $('f-code'), codeBtn = codeForm.querySelector('[type="submit"]');
+    const code = A.digits($('fs-code'), v => { codeBtn.disabled = v.length !== 6; });
+    codeForm.addEventListener('submit', e => {
+      e.preventDefault();
+      if (code.val().length !== 6 || codeBtn.classList.contains('busy')) return;
+      A.busy(codeBtn, 'Checking…');
+      $('fs-code').classList.add('good');
+      setTimeout(() => { location.href = 'reset.html'; }, 650);
+    });
+
+    const steps = A.views(['', 'questions', 'code', 'sent'], (s, prev) => {
+      if (s === 'sent') $('fs-s2').textContent = via === 'code' ? '2 · Recovery code' : '2 · Questions';
+      if (s === 'sent' && !resend) send();
+      const view = document.querySelector(`.auth-main [data-view="${s}"]`);
+      if (s === 'sent') view.querySelector('h1').focus({ preventScroll: true });   // "Check your email" first, not the code
+      else A.focusIn(view, prev === null);
+    });
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-os="ubuntu">
+<head>
+<meta charset="utf-8">
+<title>08 · Grid Wall — Remote Connect templates</title>
+<meta name="claude:search" content="A multi-terminal grid mock-up showing four SSH sessions as coloured tiles, a broadcast-input toggle and a transfer strip. Like tmux panes or a terminal wall.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="assets/base.css">
+<script src="assets/mock.js" defer></script>
+<style>
+  :root { --accent: #65A30D; --accent-2: #0D9488; }
+  .bcast { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 99px; font-weight: 600; font-size: 12px;
+    color: color-mix(in oklab, var(--accent) var(--badge-mix), var(--badge-base)); background: var(--accent-soft); }
+  .bcast .switch.on { background: var(--accent); }
+  .wall { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 10px; padding: 10px; }
+  .tile { --c: var(--accent); position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; border-radius: 12px; overflow: hidden;
+    border: 1px solid var(--border); background: var(--term-bg); }
+  .tile.focus { border: 2px solid var(--accent); box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 18%, transparent); }
+  .tile-h { flex: none; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 8px 0 12px; position: relative;
+    background: linear-gradient(90deg, color-mix(in oklab, var(--c) 22%, var(--surface)), var(--surface) 70%); border-bottom: 1px solid var(--border); }
+  .tile-h::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--c); }
+  .tile-h .metric { font-size: 11.5px; color: var(--muted); margin-left: 4px; }
+  .tile-h .end { margin-left: auto; display: flex; gap: 2px; }
+  .tile .term { font-size: 12px; }
+  .bc { position: absolute; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 99px;
+    font-size: 11px; font-weight: 700; color: #fff; background: var(--accent); }
+  .bc .ic { width: 12px; height: 12px; }
+  .strip { flex: none; display: flex; align-items: center; gap: 12px; height: 40px; margin: 0 10px 10px; padding: 0 12px; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--border); font-size: 12px; }
+  .strip .bar { width: 220px; }
+  .strip .hint { margin-left: auto; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+</style>
+</head>
+<body data-template="08">
+<div class="stage"><div class="window">
+  <header class="titlebar">
+    <div class="tb-start">
+      <span class="seg"><span>1</span><span>2</span><span class="on"><i data-icon="grid"></i>4</span></span>
+      <span class="bcast"><span class="switch on"></span><i data-icon="broadcast"></i>Type in all 4</span>
+    </div>
+    <div class="tb-title">Workspace <small>Training runs</small></div>
+    <div class="tb-end">
+      <span class="btn soft sm"><i data-icon="plus"></i>Add tile</span>
+      <span class="iconbtn"><i data-icon="sliders"></i></span>
+    </div>
+    <div class="winctl"></div>
+  </header>
+
+  <main class="wall term-dark">
+    <section class="tile focus" style="--c:var(--c-lab)">
+      <div class="tile-h"><span class="dot on"></span><b>lab-gpu-01</b><span class="badge lab">Direct</span><span class="metric">GPU 87% · 64°C</span>
+        <span class="end"><span class="iconbtn sm"><i data-icon="folder"></i></span><span class="iconbtn sm"><i data-icon="maximize"></i></span></span></div>
+      <div data-render="terminal" data-host="lab-gpu-01" data-lines="7"></div>
+      <span class="bc"><i data-icon="broadcast"></i>broadcast</span>
+    </section>
+    <section class="tile" style="--c:var(--c-lab)">
+      <div class="tile-h"><span class="dot on"></span><b>lab-gpu-02</b><span class="badge lab">Direct</span><span class="metric">GPU 92% · 71°C</span>
+        <span class="end"><span class="iconbtn sm"><i data-icon="folder"></i></span><span class="iconbtn sm"><i data-icon="maximize"></i></span></span></div>
+      <div data-render="terminal" data-host="lab-gpu-02"></div>
+      <span class="bc"><i data-icon="broadcast"></i>broadcast</span>
+    </section>
+    <section class="tile" style="--c:var(--c-ovpn)">
+      <div class="tile-h"><span class="dot on"></span><b>aws-prod</b><span class="badge ovpn">OpenVPN</span><span class="metric">API 41 ms · disk 72%</span>
+        <span class="end"><span class="iconbtn sm"><i data-icon="folder"></i></span><span class="iconbtn sm"><i data-icon="maximize"></i></span></span></div>
+      <div data-render="terminal" data-host="aws-prod" data-lines="9"></div>
+      <span class="bc"><i data-icon="broadcast"></i>broadcast</span>
+    </section>
+    <section class="tile" style="--c:var(--c-cisco)">
+      <div class="tile-h"><span class="dot on"></span><b>hpc-cluster</b><span class="badge cisco">Cisco</span><span class="metric">1 running · 1 pending</span>
+        <span class="end"><span class="iconbtn sm"><i data-icon="folder"></i></span><span class="iconbtn sm"><i data-icon="maximize"></i></span></span></div>
+      <div data-render="terminal" data-host="hpc-cluster"></div>
+      <span class="bc"><i data-icon="broadcast"></i>broadcast</span>
+    </section>
+  </main>
+
+  <div class="strip">
+    <i data-icon="upload"></i><b>resnet50_v2.pt</b> → aws-prod
+    <span class="bar"><i style="width:37%"></i></span>
+    <span style="color:var(--muted)">37% · 18.6 MB/s</span>
+    <span class="hint"><i data-icon="download"></i>Drop files on a tile to upload to that server</span>
+  </div>
+  <footer class="statusbar">
+    <span class="item"><i data-icon="grid"></i><b>4 sessions</b> · 4 connections</span>
+    <span class="sep"></span>
+    <span class="item"><i data-icon="broadcast"></i>Keystrokes go to all 4 tiles</span>
+    <span class="end"><span class="item"><span class="dot on"></span>Corp OpenVPN</span><span class="item"><span class="dot on"></span>Campus Cisco</span></span>
+  </footer>
+</div></div>
+</body>
+</html>

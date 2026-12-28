@@ -1,0 +1,14 @@
+SRT Studio for Windows carries these programs and libraries from others:
+
+OpenVPN 2.7.10 (Windows installer OpenVPN-2.7.10-I001-amd64.msi, unchanged), with TAP-Windows6
+and ovpn-dco: GNU General Public License version 2. Source: https://github.com/OpenVPN/openvpn
+(tag v2.7.10), https://github.com/OpenVPN/tap-windows6, https://github.com/OpenVPN/ovpn-dco-win.
+SRT Studio starts it through its Interactive Service; it isn't linked into SRT Studio.
+
+xterm.js and its add-ons: MIT License, https://github.com/xtermjs/xterm.js
+Wails: MIT License, https://github.com/wailsapp/wails
+Go and golang.org/x libraries: BSD 3-Clause License, https://go.dev
+github.com/pkg/sftp: BSD 2-Clause License. modernc.org/sqlite: BSD 3-Clause License.
+github.com/zalando/go-keyring and github.com/danieljoos/wincred: MIT License.
+
+The window uses Microsoft Edge WebView2, which is part of Windows.

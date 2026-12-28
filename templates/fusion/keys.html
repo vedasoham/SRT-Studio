@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-os="ubuntu">
+<head>
+<meta charset="utf-8">
+<title>Keys &amp; passwords — Remote Connect</title>
+<meta name="claude:search" content="Keys and passwords page of the Remote Connect SSH and SFTP desktop tool mock-up. Every connection keeps its own VPN and SSH login, grouped by server, with the last test result: works, failed with the reason, or not tested. Showing a saved password asks for the PIN and lasts 30 seconds. Also SSH keys, a changed host key alert, and how secrets are encrypted or hashed.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="fusion.css">
+<script src="pages.js" defer></script>
+<script src="../assets/mock.js" defer></script>
+<script src="shell.js" defer></script>
+<style>
+  /* ---------- small resets for real buttons ---------- */
+  button.chip { background: transparent; font: inherit; font-size: 12px; font-weight: 600; }
+  button.iconbtn { border: 0; background: transparent; padding: 0; font: inherit; }
+  .ic.spin { animation: k-spin 1s linear infinite; }
+  @keyframes k-spin { to { rotate: 360deg; } }
+
+  /* ---------- page layout: logins (big) + side column (keys, host keys, how it is stored) ---------- */
+  .page.keys .ph .end .hint { white-space: nowrap; }
+  .kgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; padding: 0 20px 16px; }
+  .kside { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: auto; }
+  .kside .box { flex: none; }
+
+  /* ---------- logins per connection ---------- */
+  .logins { --srvw: 160px; --cols: minmax(140px, 1fr) minmax(108px, .85fr) minmax(116px, .75fr) minmax(200px, 1.6fr) 110px;
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .logins .cardh { flex: none; flex-wrap: wrap; row-gap: 8px; padding: 10px 14px; }
+  .logins .cardh .chips { margin-left: 8px; }
+  .chip .n { margin-left: 2px; font-variant-numeric: tabular-nums; opacity: .78; }
+  .lhead { flex: none; display: grid; grid-template-columns: var(--srvw) var(--cols); column-gap: 12px; align-items: center; height: 30px; padding-right: 12px;
+    font-size: 11px; font-weight: 700; color: var(--muted); background: var(--surface-2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .lhead > :first-child { padding-left: 14px; }
+  .llist { flex: 1; min-height: 0; overflow: auto; }
+
+  /* a VPN profile (or the lab network) and the servers that go through it */
+  .band { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 12px 0 14px;
+    background: color-mix(in oklab, var(--c) 9%, var(--surface)); border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; }
+  .grp + .band { border-top: 1px solid var(--border); }
+  .band .badge { height: 20px; padding: 0 8px; font-size: 11px; }
+  .band .bsub { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .band .share { flex: 0 1 auto; min-width: 0; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px;
+    border-radius: 99px; background: var(--surface); border: 1px solid var(--border); color: var(--text); font-weight: 600; font-size: 11.5px; height: 22px; }
+  .band .share span { overflow: hidden; text-overflow: ellipsis; }
+  .band .share .ic { width: 13px; height: 13px; color: var(--accent-text); }
+
+  /* one server, its saved logins on the right */
+  .grp { display: grid; grid-template-columns: var(--srvw) minmax(0, 1fr); column-gap: 12px; }
+  .grp + .grp { border-top: 1px solid color-mix(in oklab, var(--border) 75%, transparent); }
+  .grp .srv { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 6px 0 6px 14px; }
+  .grp .srv .meta { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+  .grp .srv b { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .grp .srv small { font: 11px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lr { display: grid; grid-template-columns: var(--cols); column-gap: 12px; align-items: center; min-height: 38px; padding: 3px 12px 3px 0; }
+  .lr + .lr { border-top: 1px dashed var(--border); }
+  .lr > * { min-width: 0; }
+  .what { display: flex; align-items: center; gap: 9px; }
+  .wi { --c: var(--accent); flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px;
+    background: color-mix(in oklab, var(--c) 16%, transparent); color: color-mix(in oklab, var(--c) var(--badge-mix), var(--badge-base)); }
+  .wi .ic { width: 14px; height: 14px; }
+  .what .meta { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+  .what b { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .what small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .idc { display: flex; flex-direction: column; line-height: 1.35; }
+  .lid { font: 12px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sec2 { display: none; }
+  .mask { font: 700 12px var(--mono); letter-spacing: .14em; color: var(--muted); white-space: nowrap; }
+  .kn { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; height: 22px; padding: 0 8px; border-radius: 6px; font: 11.5px var(--mono);
+    background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap; overflow: hidden; }
+  .kn .ic { width: 12px; height: 12px; color: var(--accent-text); }
+  .nosave { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+
+  /* last test result */
+  .res { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+  .res .top { display: flex; align-items: center; gap: 8px; max-width: 100%; }
+  .pill { --c: var(--muted); display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 9px 0 7px; border-radius: 99px; flex: none;
+    font-size: 11.5px; font-weight: 700; white-space: nowrap; background: color-mix(in oklab, var(--c) 15%, transparent);
+    color: color-mix(in oklab, var(--c) var(--badge-mix), var(--badge-base)); }
+  .pill .ic { width: 13px; height: 13px; stroke-width: 2.4; }
+  .pill.ok { --c: var(--ok); }
+  .pill.fail { --c: var(--err); }
+  .pill.run { --c: var(--accent); }
+  .pill.run .ic { animation: k-spin 1s linear infinite; }
+  .res .when { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .res .why { max-width: 100%; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lr[data-st="fail"] .why { color: var(--err); font-weight: 600; }
+  .acts { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
+  .acts .btn { height: 26px; padding: 0 10px; font-size: 12px; }
+  .acts .btn:hover { background: var(--surface-3); }
+  .acts .gap { width: 24px; flex: none; }
+  .lr.flash { animation: k-flash 1.4s ease-out; }
+  @keyframes k-flash { from { background: var(--accent-soft); } }
+  .empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 48px 20px; color: var(--muted); text-align: center; }
+  .empty .ic { width: 26px; height: 26px; color: var(--ok); }
+  .empty b { color: var(--text); }
+
+  /* ---------- side column ---------- */
+  .skey { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 0 10px; align-items: center; padding: 8px 12px 8px 14px; }
+  .skey + .skey { border-top: 1px solid color-mix(in oklab, var(--border) 70%, transparent); }
+  .skey:last-child { padding-bottom: 12px; }
+  .skey .ki { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-text); }
+  .skey .ki.grey { background: var(--surface-3); color: var(--muted); }
+  .skey .meta { display: flex; flex-direction: column; min-width: 0; line-height: 1.38; }
+  .skey b { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
+  .skey small { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .skey small.mono { font-size: 10.5px; }
+  .kside .cardh .end .btn { height: 26px; padding: 0 9px; font-size: 12px; }
+  .hk { margin: 2px 12px 12px; }
+  .hk b { display: block; margin-bottom: 2px; }
+  .hk .acts2 { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .hk .acts2 .btn { height: 26px; padding: 0 9px; font-size: 12px; background: var(--surface); }
+  .hk .cmp { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; margin-top: 8px; padding: 8px 10px; border-radius: 8px;
+    background: var(--surface); color: var(--text); font-size: 11.5px; }
+  .hk .cmp[hidden] { display: none; }
+  .hk .cmp span:nth-child(odd) { color: var(--muted); }
+  .hk .cmp .mono { overflow-wrap: anywhere; }
+  .how .hw { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; padding: 5px 14px 7px; }
+  .how .hw:last-child { padding-bottom: 14px; }
+  .how .hi { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-text); }
+  .how .hi .ic { width: 15px; height: 15px; }
+  .how p { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+  .how p b { display: block; margin-bottom: 1px; color: var(--text); font-size: 12.5px; }
+
+  /* ---------- dialogs (PIN to show a password, edit a login) ---------- */
+  .dlg { left: 50%; top: calc(var(--tb-h) + (100% - var(--tb-h)) / 2); translate: -50% -50%; width: min(var(--w, 440px), calc(100% - 40px));
+    max-height: calc(100% - var(--tb-h) - 32px); animation: k-pop .16s ease-out; }
+  @keyframes k-pop { from { opacity: 0; scale: .97; } }
+  .scrim { animation: k-fade .16s ease-out; }
+  @keyframes k-fade { from { opacity: 0; } }
+  .dlg-h { flex: none; display: flex; align-items: flex-start; gap: 12px; padding: 18px 14px 6px 18px; }
+  .dlg-ico { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: var(--accent-soft); color: var(--accent-text); }
+  .dlg-ico.err { background: var(--err-soft); color: var(--err); }
+  .dlg-ico.ok { background: var(--ok-soft); color: var(--ok); }
+  .dlg-tt { flex: 1; min-width: 0; }
+  .dlg-tt b { display: block; font-size: 15px; line-height: 1.3; }
+  .dlg-tt small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+  .dlg-b { padding: 12px 18px 16px; overflow: auto; }
+  .dlg-f { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--border); background: var(--surface-2); }
+  .dlg-f .grow { flex: 1; font-size: 12px; color: var(--muted); }
+  .dlg .field:last-child { margin-bottom: 0; }
+  .pinmsg { min-height: 18px; margin: 10px 0 0; text-align: center; font-size: 12px; font-weight: 600; color: var(--err); }
+  .digits > input { caret-color: transparent; }
+  .digits.bad { animation: k-shake .3s; }
+  @media (prefers-reduced-motion: reduce) { .digits.bad { animation: none; } }
+  @keyframes k-shake { 25% { translate: -5px 0; } 75% { translate: 5px 0; } }
+  .dpts { display: grid; gap: 7px; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--border); list-style: none; font-size: 12px; color: var(--muted); }
+  .dpts li { display: flex; align-items: flex-start; gap: 8px; }
+  .dpts .ic { width: 14px; height: 14px; margin-top: 1px; color: var(--accent-text); }
+  .pwbox { display: flex; align-items: center; justify-content: center; min-height: 66px; padding: 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
+  .pwbox .pw { font: 700 21px var(--mono); letter-spacing: .06em; color: var(--text); user-select: all; overflow-wrap: anywhere; text-align: center; }
+  .cd { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .cd .bar { flex: 1; height: 6px; }
+  .cd .bar > i { width: 100%; transition: width 30s linear; }
+  .note-acc { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; font-size: 12px; background: var(--accent-soft); color: var(--accent-text); }
+  .note-acc .ic { flex: none; width: 15px; height: 15px; margin-top: 1px; }
+  .reveal .note-acc { margin-top: 12px; }
+  .locked { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0; text-align: center; }
+  .locked p { margin: 0; color: var(--muted); }
+
+  /* ---------- other window sizes ---------- */
+  @container win (max-width: 1240px) {
+    .kgrid { grid-template-columns: minmax(0, 1fr) 296px; gap: 12px; }
+    .logins { --srvw: 148px; --cols: minmax(138px, 1.1fr) minmax(112px, 1fr) minmax(168px, 1.5fr) 104px; }
+    .lhead .c-sec, .lr > .sec { display: none; }
+    .sec2 { display: block; }
+    .band .bsub { display: none; }
+    .kside .cardh .end .bl { display: none; }
+    .kside .cardh .end .btn { width: 28px; padding: 0; justify-content: center; }
+  }
+  @container win (max-width: 1000px) {
+    .page.keys { overflow: auto; }
+    .page.keys .ph { flex-wrap: wrap; }
+    .kgrid { flex: none; grid-template-columns: minmax(0, 1fr); }
+    .logins { height: 560px; }
+    .kside { overflow: visible; }
+  }
+  @container win (min-width: 1800px) {
+    .kgrid { grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; padding: 0 24px 20px; }
+    .logins { --srvw: 210px; --cols: minmax(180px, 1.15fr) minmax(130px, .95fr) minmax(120px, .8fr) minmax(230px, 1.5fr) 112px; }
+    .lr { min-height: 50px; }
+    .lr .what b, .grp .srv b { font-size: 13px; }
+  }
+</style>
+</head>
+<body data-page="keys">
+<div class="stage"><div class="window">
+  <div class="body">
+    <main class="page keys">
+      <div class="ph">
+        <div><h1>Keys &amp; passwords</h1>
+          <p>Every connection keeps its own VPN and SSH login, sealed in the vault. The last test shows which logins work and which don't.</p></div>
+        <span class="end"><span class="hint" id="lastrun">Last full test today 18:12</span>
+          <button class="btn primary" type="button" id="testall"><i data-icon="refresh"></i>Test all</button></span>
+      </div>
+
+      <div class="kgrid">
+        <section class="box logins" aria-labelledby="lg-title">
+          <div class="cardh"><i data-icon="key"></i><span id="lg-title">Logins per connection</span>
+            <span class="chips" id="flt" role="group" aria-label="Show logins"></span></div>
+          <div class="lhead" aria-hidden="true"><span>Server</span><span>Login</span><span>ID</span><span class="c-sec">Secret</span><span>Last test</span><span></span></div>
+          <div class="llist" id="list"></div>
+        </section>
+
+        <aside class="kside" aria-label="SSH keys and how secrets are stored">
+          <section class="box">
+            <div class="cardh"><i data-icon="key"></i>SSH keys
+              <span class="end"><button class="btn ghost" type="button" data-act="import" title="Import a key"><i data-icon="download"></i><span class="bl">Import</span></button>
+                <button class="btn soft" type="button" data-act="newkey" title="New key"><i data-icon="plus"></i><span class="bl">New key</span></button></span></div>
+            <div class="skey"><span class="ki"><i data-icon="key"></i></span>
+              <span class="meta"><b>id_ed25519 <span class="badge acc">Default</span></b>
+                <small class="mono">ED25519 · SHA256:9mXc…T4w</small>
+                <small title="lab-gpu-01, lab-gpu-02, aws-prod, staging-api, hpc-cluster">Used by 5 servers · passphrase in the vault</small></span>
+              <button class="iconbtn sm" type="button" data-act="copypub" data-key="id_ed25519" title="Copy public key" aria-label="Copy public key of id_ed25519"><i data-icon="copy"></i></button></div>
+            <div class="skey"><span class="ki grey"><i data-icon="key"></i></span>
+              <span class="meta"><b>id_rsa_legacy</b>
+                <small class="mono">RSA 4096 · SHA256:Lq2f…8aZ</small>
+                <small>Used by lab-nas-01 · passphrase in the vault</small></span>
+              <button class="iconbtn sm" type="button" data-act="copypub" data-key="id_rsa_legacy" title="Copy public key" aria-label="Copy public key of id_rsa_legacy"><i data-icon="copy"></i></button></div>
+          </section>
+
+          <section class="box" id="hostkeys">
+            <div class="cardh"><i data-icon="shieldcheck"></i>Known host keys<span class="end"><span class="hint" id="hkcount">6 of 7 match</span></span></div>
+            <div class="hk note-warn" id="hk"><i data-icon="alert"></i>
+              <div><b>lab-nas-01 has a new host key since Dec 15</b>
+                It may have been reinstalled. Check with the lab admin before you trust it.
+                <div class="cmp" id="cmp" hidden><span>Saved</span><span class="mono">SHA256:Vb3k…P0w · Jun 2, 2025</span><span>New</span><span class="mono">SHA256:Rr8T…m2A · Dec 15</span></div>
+                <div class="acts2"><button class="btn" type="button" data-act="compare">Compare fingerprints</button>
+                  <button class="btn" type="button" data-act="trust" disabled title="Compare the fingerprints first">Trust new key</button></div></div></div>
+          </section>
+
+          <section class="box how">
+            <div class="cardh"><i data-icon="shieldcheck"></i>How your secrets are stored</div>
+            <div class="hw"><span class="hi"><i data-icon="lock"></i></span><p><b>Encrypted: server and VPN passwords</b>Server and VPN passwords have to be sent when you connect, so they can't be hashed. They're encrypted with AES-256-GCM using a key that only your password and PIN unlock. In a password reset, your 2 answers or your printed recovery code unlock it, on this computer only.</p></div>
+            <div class="hw"><span class="hi"><i data-icon="shield"></i></span><p><b>Hashed: your own secrets</b>Your app password, PIN and security answers are stored only as salted Argon2id hashes, and your recovery code isn't stored at all. None of them can be read back — not even by Remote Connect.</p></div>
+            <div class="hw"><span class="hi"><i data-icon="shieldcheck"></i></span><p><b>Sealed vault</b>The vault file is sealed: if anyone edits it outside the app, Remote Connect notices and refuses to open it.</p></div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div></div>
+
+<script>
+/* Keys & passwords: the saved logins of every connection and their last test.
+   Model: one entry per saved login. A test of an SSH login is blocked while the server's VPN login fails,
+   and nothing is sent to lab-nas-01 until its new host key is trusted. Campus Cisco signs in in the browser
+   (SAML + Duo), so Test all leaves hpc-cluster alone. As on the PIN pages, the demo PIN 246810 is right and any
+   other PIN counts as wrong (the preview bar shows it; the app checks the PIN against its salted Argon2id hash). */
+document.addEventListener('rc:ready', () => {
+  const RC = window.RC, icon = RC.icon, esc = RC.esc;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const sleep = ms => new Promise(res => setTimeout(res, ms));
+  const NOW = '18:43';
+
+  const BANDS = [
+    { vpn: 'corp-ovpn', servers: ['aws-prod', 'staging-api'], sub: 'vpn.corp.example · corp.ovpn',
+      share: '1 file, 2 servers · each keeps its own VPN ID and password' },
+    { vpn: 'client-forti', servers: ['client-db'], sub: 'sslvpn.client.example · password + FortiToken code' },
+    { vpn: 'campus-cisco', servers: ['hpc-cluster'], sub: 'vpn.campus.example · browser sign-in (SAML + Duo)' },
+    { vpn: null, servers: ['lab-gpu-01', 'lab-gpu-02', 'lab-nas-01'], sub: 'direct, no VPN' },
+  ];
+  const L = [
+    { id: 'aws-vpn', srv: 'aws-prod', kind: 'vpn', login: 'prod-ops-07', pw: 'Kp7#rW2m-prod', ok: true, st: 'ok', when: 'today 18:12' },
+    { id: 'aws-ssh', srv: 'aws-prod', kind: 'key', login: 'deploy', key: 'id_ed25519', ok: true, st: 'ok', when: 'today 18:12' },
+    { id: 'stg-vpn', srv: 'staging-api', kind: 'vpn', login: 'stage-ops-07', pw: 'w7Rq#Lm2-stage', ok: true, st: 'ok', when: 'Dec 16, 22:30' },
+    { id: 'stg-ssh', srv: 'staging-api', kind: 'key', login: 'deploy', key: 'id_ed25519', ok: true, st: 'ok', when: 'Dec 16, 22:30' },
+    { id: 'db-vpn', srv: 'client-db', kind: 'vpn', login: 'ops-me', pw: 'Fz9@k3Tq!ops', ok: false, fail: 'Fortinet login failed (-12)',
+      st: 'fail', when: 'today 18:13', why: 'Fortinet login failed (-12)' },
+    { id: 'db-ssh', srv: 'client-db', kind: 'pw', login: 'ops', pw: 'pg-H4x!n8Wd', ok: true, st: 'none', why: 'Blocked: the VPN login failed' },
+    { id: 'hpc-vpn', srv: 'hpc-cluster', kind: 'saml', login: 'me@campus.example', ok: true, live: true, st: 'ok', when: 'today 06:04' },
+    { id: 'hpc-ssh', srv: 'hpc-cluster', kind: 'key', login: 'me', key: 'id_ed25519', ok: true, live: true, st: 'ok', when: 'today 06:05' },
+    { id: 'g1-ssh', srv: 'lab-gpu-01', kind: 'key', login: 'me', key: 'id_ed25519', ok: true, st: 'ok', when: 'today 18:12' },
+    { id: 'g2-ssh', srv: 'lab-gpu-02', kind: 'key', login: 'me', key: 'id_ed25519', ok: true, st: 'ok', when: 'today 18:12' },
+    { id: 'nas-ssh', srv: 'lab-nas-01', kind: 'key', login: 'me', key: 'id_rsa_legacy', ok: true, st: 'none', why: 'Stopped: its host key changed' },
+  ];
+  const byId = id => L.find(x => x.id === id);
+  const srvOf = x => RC.srv(x.srv);
+  const vpnOf = x => { const s = srvOf(x); return s.vpn ? RC.vpnById(s.vpn) : null; };
+  let filter = 'all', running = false, trusted = false, compared = false, wrongPins = 0;
+  let clip = 0, clipTick = 0;   // one clipboard timer for the page: the latest copy is cleared 30 seconds after it was made
+
+  /* ---------- drawing ---------- */
+  const list = $('#list'), flt = $('#flt');
+  const MASK = '••••••••••';   // always 10 dots: the length of a saved password is not shown
+  const whatOf = x => {
+    const v = vpnOf(x);
+    if (x.kind === 'vpn') return ['shield', `var(--c-${v.type})`, 'VPN login', v.id === 'corp-ovpn' ? 'via corp.ovpn' : v.id === 'client-forti' ? '+ FortiToken code' : v.name];
+    if (x.kind === 'saml') return ['shield', `var(--c-${v.type})`, 'VPN login', 'SAML + Duo'];
+    if (x.kind === 'key') return ['key', 'var(--accent)', 'SSH key', x.key === 'id_rsa_legacy' ? 'RSA 4096' : 'ED25519'];
+    return ['lock', 'var(--accent)', 'SSH password', `port ${RC.portOf(srvOf(x))}`];
+  };
+  const secretOf = x => x.kind === 'key' ? `<span class="kn" title="Key ${esc(x.key)}">${esc(x.key)}</span>`
+    : x.kind === 'saml' ? '<span class="nosave">nothing saved</span>'
+    : `<span class="mask" title="Hidden. Show asks for your PIN.">${MASK}</span>`;
+  const statusOf = x => {
+    const [cls, ic, label] = { ok: ['ok', 'check', 'Works'], fail: ['fail', 'x', 'Failed'], none: ['none', 'min', 'Not tested'], run: ['run', 'refresh', 'Testing…'] }[x.st];
+    const when = (x.st === 'ok' || x.st === 'fail') && x.when ? `<span class="when">${x.when}</span>` : '';
+    const why = (x.st === 'fail' || x.st === 'none') && x.why ? `<small class="why" title="${esc(x.why)}">${esc(x.why)}</small>` : '';
+    return `<span class="top"><span class="pill ${cls}">${icon(ic)}${label}</span>${when}</span>${why}`;
+  };
+  const rowHtml = x => {
+    const [ic, c, title, sub] = whatOf(x);
+    const canShow = !!x.pw;
+    return `<div class="lr" data-id="${x.id}" data-st="${x.st}">
+      <span class="what"><span class="wi" style="--c:${c}">${icon(ic)}</span><span class="meta"><b>${title}</b><small>${esc(sub)}</small></span></span>
+      <span class="idc"><span class="lid" title="${esc(x.login)}">${esc(x.login)}</span><span class="sec2">${secretOf(x)}</span></span>
+      <span class="sec">${secretOf(x)}</span>
+      <span class="res">${statusOf(x)}</span>
+      <span class="acts"><button class="btn" type="button" data-act="test" title="Test this login now"${x.st === 'run' ? ' disabled' : ''}>Test</button>${canShow
+        ? `<button class="iconbtn sm" type="button" data-act="show" title="Show password (asks for your PIN)" aria-label="Show password of ${esc(x.login)}">${icon('eye')}</button>`
+        : '<span class="gap"></span>'}<button class="iconbtn sm" type="button" data-act="edit" title="Edit this login" aria-label="Edit login ${esc(x.login)}">${icon('edit')}</button></span>
+    </div>`;
+  };
+  const bandHtml = b => {
+    const v = b.vpn && RC.vpnById(b.vpn), t = v ? v.type : 'lab';
+    return `<div class="band" style="--c:var(--c-${t})">${RC.badge(t, v ? v.name : 'Lab network')}<span class="bsub">${b.sub}</span>${b.share
+      ? `<span class="share" title="${b.share}">${icon('link')}<span>${b.share}</span></span>` : ''}</div>`;
+  };
+  const grpHtml = (sid, rows) => {
+    const s = RC.srv(sid), t = RC.typeOf(s);
+    return `<div class="grp" data-srv="${sid}" style="--c:var(--c-${t})"><div class="srv"><span class="srv-ico">${icon('server')}</span>
+      <span class="meta"><b>${sid}</b><small>${s.host}:${RC.portOf(s)}</small></span></div><div class="rows">${rows.map(rowHtml).join('')}</div></div>`;
+  };
+  const EMPTY = { ok: 'No login has passed a test yet.', fail: 'No failed logins. Every login that was tested works.', none: 'Every login has been tested.' };
+  const shows = x => filter === 'all' || x.st === filter || x.st === 'run';
+  function renderChips() {
+    const n = k => L.filter(x => x.st === k).length;
+    const F = [['all', 'All', L.length, ''], ['ok', 'Works', n('ok'), 'var(--ok)'], ['fail', 'Failed', n('fail'), 'var(--err)'], ['none', 'Not tested', n('none'), 'var(--muted)']];
+    flt.innerHTML = F.map(([k, label, c, col]) => `<button type="button" class="chip${filter === k ? ' on' : ''}" data-f="${k}" aria-pressed="${filter === k}"${col ? ` style="--c:${col}"` : ''}>${col ? '<span class="d"></span>' : ''}${label}<span class="n">${c}</span></button>`).join('');
+  }
+  function renderList() {
+    let h = '';
+    for (const b of BANDS) {
+      const groups = b.servers.map(sid => [sid, L.filter(x => x.srv === sid && shows(x))]).filter(([, r]) => r.length);
+      if (groups.length) h += bandHtml(b) + groups.map(([sid, r]) => grpHtml(sid, r)).join('');
+    }
+    list.innerHTML = h || `<div class="empty">${icon('checksq')}<b>${EMPTY[filter]}</b><span>Choose All to see every login.</span></div>`;
+    renderChips();
+  }
+  // redraw one row in place (keeps the scroll position and the focus)
+  function paint(x) {
+    const el = list.querySelector(`.lr[data-id="${x.id}"]`);
+    if (!el) return;
+    const focused = el.contains(document.activeElement) && document.activeElement.dataset.act;
+    el.outerHTML = rowHtml(x);
+    if (focused) { const b = list.querySelector(`.lr[data-id="${x.id}"] [data-act="${focused}"]`); if (b && !b.disabled) b.focus(); }
+  }
+
+  /* ---------- tests ---------- */
+  function evaluate(x) {
+    const vpnRow = L.find(y => y.srv === x.srv && y.kind === 'vpn');
+    if (x.kind !== 'vpn' && vpnRow && vpnRow.st === 'fail') return { st: 'none', why: 'Blocked: the VPN login failed', when: '' };
+    if (x.srv === 'lab-nas-01' && !trusted) return { st: 'none', why: 'Stopped: its host key changed', when: '' };
+    return x.ok ? { st: 'ok', when: `today ${NOW}`, why: '' } : { st: 'fail', when: `today ${NOW}`, why: x.fail };
+  }
+  async function runTest(x) {
+    x.st = 'run'; paint(x);
+    await sleep(700);
+    Object.assign(x, evaluate(x)); paint(x); renderChips();
+  }
+  async function testOne(x, after) {
+    if (x.st === 'run' || running) return;
+    if (x.live) { RC.toast('Campus Cisco signs in in your browser: this login is tested when you connect hpc-cluster.', 'info'); return; }
+    await runTest(x);
+    if (x.kind === 'vpn') for (const y of L.filter(y => y.srv === x.srv && y !== x)) await runTest(y);
+    renderList();
+    const r = list.querySelector(`.lr[data-id="${x.id}"]`);
+    if (r) { r.classList.add('flash'); if (after) r.querySelector('[data-act="test"]').focus(); }
+    const what = whatOf(x)[2];
+    RC.toast(x.st === 'ok' ? `${x.srv}: ${what} works` : x.st === 'fail' ? `${x.srv}: ${x.why}`
+      : `${x.srv}: ${what} not tested (${x.why.replace(/^(Blocked|Stopped): /, '')})`, x.st === 'ok' ? 'ok' : 'warn');
+  }
+  async function testAll() {
+    if (running) return;
+    running = true;
+    const btn = $('#testall');
+    btn.disabled = true; btn.innerHTML = `${icon('refresh', 'spin')}Testing…`;
+    const todo = L.filter(x => !x.live);
+    todo.forEach(x => { x.st = 'run'; });
+    renderList();
+    for (const x of todo) { await sleep(260); Object.assign(x, evaluate(x)); paint(x); renderChips(); }
+    running = false;
+    btn.disabled = false; btn.innerHTML = `${icon('refresh')}Test all`;
+    $('#lastrun').textContent = `Last full test today ${NOW}`;
+    renderList();
+    const c = k => todo.filter(x => x.st === k).length;
+    RC.toast(`Tested ${todo.length} logins: ${c('ok')} work, ${c('fail')} failed, ${c('none')} not tested`, c('fail') ? 'warn' : 'ok');
+  }
+
+  /* ---------- dialogs ---------- */
+  let onClose = null, opener = null;
+  function openDialog({ ic, tone = '', title, sub = '', body, foot = '', w = 440, modal = false }) {
+    closeDialog(true);
+    opener = document.activeElement;
+    $('.window').insertAdjacentHTML('beforeend', `<div class="scrim" data-dlg></div>
+      <div class="dialog dlg" data-dlg role="dialog" aria-modal="true" aria-labelledby="dlg-t" style="--w:${w}px">
+        <div class="dlg-h"><span class="dlg-ico ${tone}">${icon(ic)}</span><div class="dlg-tt"><b id="dlg-t">${title}</b><small id="dlg-s">${sub}</small></div>${modal ? ''
+          : `<button class="iconbtn sm" type="button" data-d="close" aria-label="Close" title="Close">${icon('x')}</button>`}</div>
+        <div class="dlg-b">${body}</div>${foot ? `<div class="dlg-f">${foot}</div>` : ''}</div>`);
+    const d = $('.dialog.dlg');
+    d.modal = modal;
+    return d;
+  }
+  function closeDialog(silent) {
+    const d = $('.dialog.dlg');
+    if (!d) return;
+    if (onClose) { const f = onClose; onClose = null; f(); }
+    $$('[data-dlg]').forEach(e => e.remove());
+    if (!silent && opener && document.contains(opener)) opener.focus();
+  }
+  const setHash = h => {
+    history.replaceState(null, '', h ? '#' + h : location.pathname + location.search);
+    $$('.pv .pvst a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + h));
+  };
+  document.addEventListener('keydown', e => {
+    const d = $('.dialog.dlg');
+    if (e.key === 'Escape' && d && !d.modal) closeDialog();
+  });
+  document.addEventListener('click', e => {
+    const d = $('.dialog.dlg');
+    if (!d) return;
+    if (e.target.closest('[data-d="close"], [data-d="cancel"]') || (e.target.classList.contains('scrim') && !d.modal)) closeDialog();
+  });
+
+  // PIN boxes: typing moves on, Backspace moves back, pasting fills them all
+  const digitsHtml = () => `<div class="digits" role="group" aria-label="PIN, 6 digits">${[1, 2, 3, 4, 5, 6].map(k =>
+    `<input type="password" inputmode="numeric" autocomplete="off" aria-label="PIN digit ${k}">`).join('')}</div>`;
+  function bindDigits(box, onFull) {
+    const ins = $$('input', box);
+    const value = () => ins.map(i => i.value).join('');
+    const fill = (start, s) => { [...s].forEach((ch, k) => { if (ins[start + k]) ins[start + k].value = ch; }); };
+    // the box that takes the next digit shows the accent ring (also when the window has no keyboard focus)
+    const mark = cur => { const at = cur || ins.find(x => !x.value) || ins[5]; ins.forEach(x => x.classList.toggle('on', x === at)); };
+    ins.forEach((inp, i) => {
+      inp.addEventListener('focus', () => mark(inp));
+      inp.addEventListener('input', () => {
+        const v = inp.value.replace(/\D/g, '');
+        inp.value = '';
+        fill(i, v.slice(0, 6 - i));
+        box.classList.remove('bad');
+        ins.forEach(x => x.classList.toggle('filled', !!x.value));
+        const next = ins.find(x => !x.value);
+        mark();
+        if (next) next.focus(); else onFull(value());
+      });
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Backspace' && !inp.value && i > 0) { ins[i - 1].value = ''; ins[i - 1].classList.remove('filled'); ins[i - 1].focus(); e.preventDefault(); }
+        else if (e.key === 'ArrowLeft' && i > 0) { ins[i - 1].focus(); e.preventDefault(); }
+        else if (e.key === 'ArrowRight' && i < 5) { ins[i + 1].focus(); e.preventDefault(); }
+      });
+      inp.addEventListener('paste', e => {
+        const t = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+        if (!t) return;
+        e.preventDefault(); fill(0, t);
+        ins.forEach(x => x.classList.toggle('filled', !!x.value));
+        if (t.length === 6) onFull(value()); else ins[t.length].focus();
+      });
+    });
+    mark();
+    return { value, clear() { ins.forEach(x => { x.value = ''; x.classList.remove('filled'); }); mark(); ins[0].focus(); }, focus() { (ins.find(x => !x.value) || ins[5]).focus(); } };
+  }
+  const DEMO_PIN = '246810';                        // mock-up rule, see the note at the top
+  const isWrongPin = p => p !== DEMO_PIN;
+  // mock-up only: the PIN to try, next to the state links of the preview bar (hidden in screenshots)
+  const pvst = $('.pv .pvst');
+  if (pvst) pvst.insertAdjacentHTML('afterend', `<span class="pvhint" title="Mock-up only. The demo PIN 246810 shows the password; any other PIN counts as wrong.">${icon('keypad')}<span>Demo PIN <b>246810</b></span></span>`);
+
+  // Show a saved password: PIN first, then 30 seconds on screen
+  function openShow(id) {
+    const x = byId(id), v = vpnOf(x);
+    const label = x.kind === 'vpn' ? `VPN password for ${x.srv}` : `SSH password for ${x.login}@${x.srv}`;
+    const sub = x.kind === 'vpn' ? `${v.name}${v.id === 'corp-ovpn' ? ' · corp.ovpn' : ''} · VPN ID ${x.login}` : `${srvOf(x).host}:${RC.portOf(srvOf(x))}`;
+    setHash('reveal');
+    if (wrongPins >= 5) return lockedView();
+    const d = openDialog({ ic: 'lock', title: 'Enter your PIN to show this password', sub: x.kind === 'vpn' ? `VPN password · ${x.srv} · VPN ID ${x.login}` : label,
+      body: `${digitsHtml()}<p class="pinmsg" id="pinmsg" aria-live="polite"></p>
+        <ul class="dpts"><li>${icon('clock')}<span>Shown for 30 seconds, then hidden again.</span></li>
+          <li>${icon('copy')}<span>Copying clears the clipboard after 30 seconds.</span></li>
+          <li>${icon('alert')}<span>After 5 wrong PINs, you must sign in with your password.</span></li></ul>`,
+      foot: '<button class="btn" type="button" data-d="cancel">Cancel</button><button class="btn primary" type="button" data-d="go" disabled>Show password</button>' });
+    onClose = () => setHash('');
+    const box = $('.digits', d), go = $('[data-d="go"]', d), msg = $('#pinmsg', d);
+    const check = pin => {
+      if (isWrongPin(pin)) {
+        wrongPins++;
+        if (wrongPins >= 5) return lockedView();
+        box.classList.remove('bad'); void box.offsetWidth; box.classList.add('bad');
+        const left = 5 - wrongPins;
+        msg.textContent = `Wrong PIN. ${left} ${left === 1 ? 'try' : 'tries'} left, then you must sign in with your password.`;
+        pins.clear(); go.disabled = true;
+        return;
+      }
+      wrongPins = 0;
+      revealView(x, label, sub);
+    };
+    const pins = bindDigits(box, pin => { go.disabled = false; check(pin); });
+    box.addEventListener('input', () => { go.disabled = pins.value().length < 6; if (pins.value().length) msg.textContent = ''; });
+    go.addEventListener('click', () => pins.value().length === 6 && check(pins.value()));
+    pins.focus();
+  }
+  function revealView(x, label, sub) {
+    let left = 30, tick = 0;
+    const d = openDialog({ ic: 'eye', tone: 'ok', title: label, sub,
+      body: `<div class="reveal"><div class="pwbox"><span class="pw" id="pw">${esc(x.pw)}</span></div>
+        <div class="cd"><span class="bar"><i id="cdbar"></i></span><span id="cdt">Hides in 30 s</span></div>
+        ${x.kind === 'vpn' && vpnOf(x).id === 'corp-ovpn' ? `<div class="note-acc">${icon('link')}<span>Saved for ${x.srv} only. ${x.srv === 'staging-api' ? 'aws-prod' : 'staging-api'} uses the same corp.ovpn with its own VPN ID and password.</span></div>` : ''}</div>`,
+      foot: '<span class="grow" id="clipt" aria-live="polite"></span><button class="btn" type="button" data-d="copy"><i data-icon="copy"></i>Copy</button><button class="btn primary" type="button" data-d="cancel">Hide now</button>' });
+    $$('i[data-icon]', d).forEach(i => { i.outerHTML = icon(i.dataset.icon); });
+    setHash('reveal');
+    requestAnimationFrame(() => requestAnimationFrame(() => { const b = $('#cdbar'); if (b) b.style.width = '0%'; }));
+    tick = setInterval(() => {
+      left--;
+      const t = $('#cdt');
+      if (t) t.textContent = `Hides in ${left} s`;
+      if (left <= 0) { closeDialog(); RC.toast('Password hidden again', 'info'); }
+    }, 1000);
+    onClose = () => { clearInterval(tick); setHash(''); };
+    $('[data-d="copy"]', d).addEventListener('click', () => {
+      try { navigator.clipboard.writeText(x.pw).catch(() => {}); } catch { /* the mock-up may not reach the clipboard */ }
+      RC.toast('Copied. The clipboard is cleared in 30 seconds.');
+      clearTimeout(clip); clearInterval(clipTick);   // copying again starts the 30 seconds again
+      let n = 30;
+      const ct = $('#clipt');
+      if (ct) ct.textContent = 'Clipboard clears in 30 s';
+      clipTick = setInterval(() => { n--; const c = $('#clipt'); if (c) c.textContent = `Clipboard clears in ${n} s`; if (n <= 0) clearInterval(clipTick); }, 1000);
+      clip = setTimeout(() => {
+        try { navigator.clipboard.writeText('').catch(() => {}); } catch { /* see above */ }
+        RC.toast('Clipboard cleared', 'info');
+      }, 30000);
+    });
+    $('[data-d="cancel"]', d).focus();
+  }
+  function lockedView() {
+    openDialog({ ic: 'lock', tone: 'err', title: 'Too many wrong PINs', modal: true,
+      body: `<div class="locked"><p>After 5 wrong PINs, you must sign in with your password.</p><p>Remote Connect is locked until you do.</p></div>`,
+      foot: `<a class="btn primary" href="signin.html">${icon('user')}Sign in with password</a>` });
+    onClose = () => setHash('');
+    $('.dialog.dlg .btn.primary').focus();
+  }
+
+  // Edit one login (each connection keeps its own)
+  function openEdit(x) {
+    const s = srvOf(x), v = vpnOf(x);
+    const vpnish = x.kind === 'vpn' || x.kind === 'saml';
+    const sub = vpnish ? `${x.srv} · ${v.name}${v.id === 'corp-ovpn' ? ' · corp.ovpn' : ''}` : `${x.srv} · ${s.host}:${RC.portOf(s)}`;
+    const other = x.srv === 'aws-prod' ? ['staging-api', 'stage-ops-07'] : ['aws-prod', 'prod-ops-07'];
+    const note = v && v.id === 'corp-ovpn' && vpnish ? `${icon('link')}<span>${other[0]} uses corp.ovpn too, with its own login (${other[1]}). Changing this one doesn't touch it.</span>`
+      : v && v.id === 'client-forti' && vpnish ? `${icon('info')}<span>The FortiToken code is asked each time you connect. It is never saved.</span>`
+      : x.kind === 'saml' ? `${icon('info')}<span>Campus Cisco signs in in your browser (SAML + Duo). No password is saved.</span>`
+      : x.kind === 'key' ? `${icon('info')}<span>Only the key's name is saved here. Its passphrase stays with the key, in the vault.</span>` : '';
+    const pwField = (x.kind === 'vpn' || x.kind === 'pw') ? `<div class="field" data-f="pw"><label for="e-pw">${x.kind === 'vpn' ? 'VPN password' : 'SSH password'}</label>
+        <div class="inp-wrap"><input class="inp" id="e-pw" type="password" placeholder="Leave empty to keep the saved one" autocomplete="new-password">
+        <button class="iconbtn sm" type="button" data-d="eye" title="Show what you type" aria-label="Show what you type">${icon('eye')}</button></div>
+        <span class="help">Saved encrypted (AES-256-GCM) in the vault.</span></div>` : '';
+    const keyField = x.kind === 'key' ? `<div class="field"><label for="e-key">Key</label><select class="inp" id="e-key">
+        ${['id_ed25519', 'id_rsa_legacy'].map(k => `<option${k === x.key ? ' selected' : ''}>${k}</option>`).join('')}</select></div>` : '';
+    const d = openDialog({ ic: 'edit', title: vpnish ? 'Edit VPN login' : 'Edit SSH login', sub,
+      body: `<div class="field" data-f="id"><label for="e-id">${vpnish ? 'VPN ID' : 'SSH user'}</label>
+          <input class="inp mono" id="e-id" value="${esc(x.login)}" autocomplete="off" spellcheck="false"><span class="err-msg" hidden></span></div>
+        ${pwField}${keyField}${note ? `<div class="note-acc">${note}</div>` : ''}`,
+      foot: `<button class="btn" type="button" data-d="cancel">Cancel</button><button class="btn primary" type="button" data-d="save">${x.live ? 'Save' : 'Save and test'}</button>`, w: 460 });
+    const idIn = $('#e-id', d);
+    idIn.focus(); idIn.select();
+    const eye = $('[data-d="eye"]', d);
+    if (eye) eye.addEventListener('click', () => {
+      const p = $('#e-pw', d), show = p.type === 'password';
+      p.type = show ? 'text' : 'password';
+      eye.innerHTML = icon(show ? 'eyeoff' : 'eye');
+      eye.title = eye.ariaLabel = show ? 'Hide what you type' : 'Show what you type';
+    });
+    const save = async () => {
+      const id = idIn.value.trim(), f = $('[data-f="id"]', d), err = $('.err-msg', f);
+      if (!id) { f.classList.add('bad'); err.hidden = false; err.textContent = vpnish ? 'Enter the VPN ID.' : 'Enter the SSH user.'; idIn.focus(); return; }
+      const pw = $('#e-pw', d), key = $('#e-key', d);
+      x.login = id;
+      if (pw && pw.value) { x.pw = pw.value; x.ok = true; }
+      if (key) x.key = key.value;
+      closeDialog();
+      renderList();
+      RC.toast(`Saved in the vault for ${x.srv}`);
+      if (!x.live) { await sleep(500); testOne(x, true); }
+    };
+    $('[data-d="save"]', d).addEventListener('click', save);
+    d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); save(); } });   // no click on the button that gets the focus back
+  }
+
+  /* ---------- clicks ---------- */
+  document.addEventListener('click', e => {
+    const chip = e.target.closest('#flt .chip');
+    if (chip) { filter = chip.dataset.f; renderList(); return; }
+    const a = e.target.closest('[data-act]');
+    if (!a || a.disabled) return;
+    const row = a.closest('.lr'), x = row && byId(row.dataset.id);
+    switch (a.dataset.act) {
+      case 'test': testOne(x, true); break;
+      case 'show': openShow(x.id); break;
+      case 'edit': openEdit(x); break;
+      case 'copypub': {
+        const k = a.dataset.key;
+        const pub = k === 'id_ed25519' ? 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN0mXcPq7v2T4w you@remote-connect' : 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQLq2f8aZ you@remote-connect';
+        try { navigator.clipboard.writeText(pub).catch(() => {}); } catch { /* the mock-up may not reach the clipboard */ }
+        RC.toast(`Public key of ${k} copied`);
+        break;
+      }
+      case 'newkey': RC.toast('New key: an ED25519 key, with a passphrase you choose', 'info'); break;
+      case 'import': RC.toast('Import: choose a private key file. It is kept in the vault.', 'info'); break;
+      case 'compare': {
+        compared = !compared;
+        $('#cmp').hidden = !compared;
+        a.textContent = compared ? 'Hide fingerprints' : 'Compare fingerprints';
+        const t = $('[data-act="trust"]');
+        if (compared) { t.disabled = false; t.title = 'Trust the new key of lab-nas-01'; }
+        break;
+      }
+      case 'trust': {
+        trusted = true;
+        const hk = $('#hk');
+        hk.className = 'hk note-ok';
+        hk.innerHTML = `${icon('check')}<div><b>lab-nas-01's new host key is trusted</b>Saved as SHA256:Rr8T…m2A. Test its login when you're ready.</div>`;
+        $('#hkcount').textContent = '7 of 7 match';
+        const n = byId('nas-ssh');
+        if (n.st === 'none') { n.why = 'Host key trusted · test it now'; }
+        renderList();
+        RC.toast('New host key of lab-nas-01 trusted');
+        break;
+      }
+    }
+  });
+  $('#testall').addEventListener('click', testAll);
+
+  renderList();
+  if (RC.state() === 'reveal') openShow('stg-vpn');
+});
+</script>
+</body>
+</html>

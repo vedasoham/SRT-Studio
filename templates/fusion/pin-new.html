@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-os="ubuntu">
+<head>
+<meta charset="utf-8">
+<title>New PIN — Remote Connect</title>
+<meta name="claude:search" content="New PIN page of the Remote Connect mock-up. Every 30 days the user enters the current PIN and a new 6-digit PIN twice, with live rules: 6 digits, not one of the last 3 PINs, not a simple pattern like 123456 or 111111, both entries match. States: PIN 30 days old, PIN used before, and the first PIN as step 4 of sign-up, after the printed recovery code.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>document.documentElement.dataset.pinState = decodeURIComponent(location.hash.slice(1));</script>
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="fusion.css">
+<script src="pages.js" defer></script>
+<script src="../assets/mock.js" defer></script>
+<script src="pin.js" defer></script>
+<script src="shell.js" defer></script>
+<style>
+/* ---------- PIN pages: the right half is a size container, so height counts as well as width ---------- */
+
+/* digit boxes (same look in pin.html): masked digits are drawn as dots */
+.digits { gap: var(--dg-gap, 10px); }
+.digits > input { --dot: calc(var(--dg-w, 46px) * .125); width: var(--dg-w, 46px); height: var(--dg-h, 54px); font-size: var(--dg-f, 22px);
+  caret-color: var(--accent); transition: border-color .15s, box-shadow .15s, background-color .15s; }
+.digits > input::selection { background: transparent; }
+.digits > input.filled, .digits.bad > input, .digits.good > input { caret-color: transparent; }
+.digits.masked > input.filled { color: transparent; caret-color: transparent;
+  background-image: radial-gradient(circle, var(--dot-c, var(--text)) 0 var(--dot), transparent calc(var(--dot) + 1px)); }
+.digits.bad { --dot-c: var(--err); }
+.digits.good { --dot-c: var(--ok); }
+.digits.good > input { background-color: var(--ok-soft); }
+.digits.bad > input:focus { border-color: var(--err); box-shadow: 0 0 0 3px color-mix(in oklab, var(--err) 18%, transparent); }
+.digits.good > input:focus { border-color: var(--ok); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ok) 18%, transparent); }
+.digits.busy > input { cursor: progress; }
+.digits.busy:not(.good):not(.bad) > input.filled { animation: pin-wait 1s ease-in-out infinite; }
+.digits.shake { animation: pin-shake .4s ease-in-out; }
+@keyframes pin-shake { 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+@keyframes pin-wait { 50% { opacity: .5; } }
+@keyframes pin-spin { to { transform: rotate(360deg); } }
+.ic.spin { animation: pin-spin 1s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .digits.shake, .digits.busy > input.filled, .ic.spin { animation: none; } }
+.digits > input::-ms-reveal { display: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- states: "first" is the first PIN at the end of sign-up ---------- */
+html[data-pin-state="first"] .v-new, html:not([data-pin-state="first"]) .v-first { display: none !important; }
+
+/* ---------- the card: PIN fields on the left, the rules beside them ---------- */
+.np { --dg-w: 46px; --dg-h: 54px; --dg-f: 22px; --dg-gap: 10px; --row: calc(6 * var(--dg-w) + 5 * var(--dg-gap));
+  width: min(760px, 100%); padding: 28px 32px 24px; }
+.np-head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 22px; }
+.np-ico { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; color: var(--warn); background: var(--warn-soft); }
+.np-ico .ic { width: 22px; height: 22px; }
+html[data-pin-state="first"] .np-ico { color: var(--accent-text); background: var(--accent-soft); }
+.np-head h1 { margin: 1px 0 3px; }
+.np-head .lead { margin: 0; }
+.np-grid { display: grid; grid-template-columns: var(--row) minmax(0, 1fr); gap: 0 32px; }
+.np-fields { display: flex; flex-direction: column; gap: 12px; }
+.pf { display: flex; flex-direction: column; gap: 7px; }
+.pf .pmsg { margin-top: -1px; }
+.pf .lbl { font-size: 12px; font-weight: 700; color: var(--muted); }
+.np .digits { justify-content: flex-start; }
+.pmsg { display: flex; align-items: flex-start; gap: 5px; min-height: 18px; margin: 0; font-size: 11.5px; line-height: 1.35; color: var(--muted); }
+.pmsg .ic { flex: none; width: 13px; height: 13px; margin-top: 1px; }
+.pmsg.err { color: var(--err); font-weight: 600; }
+.pmsg.warn { color: var(--warn); font-weight: 600; }
+.pmsg.ok { color: var(--ok); font-weight: 600; }
+
+.np-side { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); }
+.np-side h2 { margin: 0; font-size: 12.5px; font-weight: 700; }
+.np-side .rules { gap: 8px; margin: 0; font-size: 12.5px; }
+.np-side .rules li { align-items: flex-start; gap: 8px; line-height: 1.35; }
+.np-side .rules .ri { display: grid; flex: none; margin-top: 1px; }
+.np-side .rules .ic { width: 14px; height: 14px; stroke-width: 2.2; }
+.np-side .rules li.ok, .np-side .rules li.bad { font-weight: 600; }
+.np-cycle { display: flex; gap: 8px; margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.np-cycle .ic { flex: none; width: 14px; height: 14px; margin-top: 1px; color: var(--accent-text); }
+.np-safe { display: flex; gap: 9px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+.np-safe .ic { flex: none; width: 15px; height: 15px; margin-top: 1px; color: var(--accent-text); }
+.np-safe p { margin: 0; text-wrap: pretty; }
+.np-safe p + p { margin-top: 5px; }
+
+.np-actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+.np-actions .btn { height: 38px; }
+.btn.ghost[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); }
+.np-done { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; font-size: 12.5px; font-weight: 600; color: var(--ok); }
+.np-done .ic { flex: none; width: 15px; height: 15px; }
+.np-actions .save { min-width: 160px; justify-content: center; padding: 0 20px; font-size: 13.5px; }
+
+/* ---------- sizes ---------- */
+@container authm (max-height: 660px) {
+  .np { --dg-w: 42px; --dg-h: 48px; --dg-f: 20px; --dg-gap: 9px; padding: 22px 28px 20px; }
+  .steps { margin-bottom: 14px; }
+  .np-head { margin-bottom: 16px; }
+  .np-ico { width: 40px; height: 40px; }
+  .pf { gap: 6px; }
+  .np-fields { gap: 8px; }
+  .np-side { padding: 14px 16px; gap: 10px; }
+  .np-actions { margin-top: 12px; padding-top: 14px; }
+}
+@container authm (max-width: 700px) {
+  .np-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .np-actions { margin-top: 4px; }
+}
+@container authm (min-width: 1000px) and (min-height: 860px) {
+  .np { --dg-w: 54px; --dg-h: 64px; --dg-f: 26px; --dg-gap: 12px; width: 920px; padding: 38px 44px 32px; }
+  .steps { margin-bottom: 26px; }
+  .np-head { gap: 16px; margin-bottom: 28px; }
+  .np-ico { width: 52px; height: 52px; border-radius: 14px; }
+  .np-ico .ic { width: 26px; height: 26px; }
+  .np-head h1 { font-size: 27px; }
+  .np-head .lead { font-size: 15px; }
+  .np-grid { column-gap: 40px; }
+  .np-fields { gap: 16px; }
+  .pf { gap: 9px; }
+  .pf .lbl { font-size: 13px; }
+  .pmsg { min-height: 20px; font-size: 12.5px; }
+  .pmsg .ic { width: 14px; height: 14px; }
+  .np-side { gap: 16px; padding: 22px 24px; border-radius: 16px; }
+  .np-side h2 { font-size: 14px; }
+  .np-side .rules { gap: 11px; font-size: 14px; }
+  .np-side .rules .ic { width: 16px; height: 16px; }
+  .np-cycle { font-size: 13px; }
+  .np-cycle .ic, .np-safe .ic { width: 16px; height: 16px; }
+  .np-safe { font-size: 12.5px; }
+  .np-actions { margin-top: 22px; padding-top: 22px; }
+  .np-actions .btn { height: 46px; font-size: 14px; padding: 0 16px; }
+  .np-actions .save { min-width: 200px; font-size: 15px; }
+  .np-done { font-size: 13.5px; }
+  .auth-foot { font-size: 13.5px; }
+}
+@container authm (min-width: 1400px) and (min-height: 1200px) {
+  .np { --dg-w: 62px; --dg-h: 74px; --dg-f: 30px; --dg-gap: 14px; width: 1060px; padding: 48px 54px 40px; }
+  .np-head h1 { font-size: 31px; }
+  .np-head .lead { font-size: 16px; }
+  .np-ico { width: 60px; height: 60px; }
+  .np-ico .ic { width: 30px; height: 30px; }
+  .np-grid { column-gap: 48px; }
+  .pf .lbl { font-size: 14px; }
+  .pmsg { min-height: 22px; font-size: 13.5px; }
+  .np-side { padding: 26px 28px; }
+  .np-side h2 { font-size: 15px; }
+  .np-side .rules { gap: 13px; font-size: 15px; }
+  .np-cycle { font-size: 14px; }
+  .np-cycle .ic, .np-safe .ic { width: 17px; height: 17px; }
+  .np-safe { font-size: 13.5px; }
+  .np-actions .btn { height: 52px; font-size: 15px; }
+  .np-actions .save { min-width: 230px; font-size: 16px; }
+  .np-done { font-size: 14.5px; }
+  .auth-foot { font-size: 14px; }
+}
+</style>
+</head>
+<body data-page="pin-new" data-chrome="auth">
+<div class="stage"><div class="window">
+  <div class="body"><div class="auth">
+    <div data-include="auth-brand" data-title="A fresh PIN every 30 days." data-title-first="Last step: a PIN for every start."></div>
+    <main class="auth-main">
+      <section class="auth-card np" aria-labelledby="npTitle">
+        <div class="steps v-first" role="group" aria-label="Step 4 of 4"><div class="steps-dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div><ol class="steps-lbl n4"><li class="done"><i data-icon="check"></i>1 · Account</li><li class="done"><i data-icon="check"></i>2 · Questions</li><li class="done"><i data-icon="check"></i>3 · Recovery code</li><li class="on">4 · PIN</li></ol></div>
+        <header class="np-head">
+          <span class="np-ico" aria-hidden="true"><i data-icon="calendar" class="v-new"></i><i data-icon="lock" class="v-first"></i></span>
+          <div>
+            <h1 id="npTitle"><span class="v-new">Choose a new PIN</span><span class="v-first">Create your PIN</span></h1>
+            <p class="lead"><span class="v-new">Your PIN is 30 days old. Choose a new one to continue.</span><span class="v-first">It is asked every time Remote Connect starts.</span></p>
+          </div>
+        </header>
+
+        <form class="np-grid" id="npForm" autocomplete="off" novalidate>
+          <div class="np-fields">
+            <div class="pf v-new">
+              <span class="lbl" id="curLbl">Current PIN</span>
+              <div class="digits masked" id="curBoxes" role="group" aria-labelledby="curLbl" aria-describedby="curMsg"></div>
+              <p class="pmsg" id="curMsg" aria-live="polite"></p>
+            </div>
+            <div class="pf">
+              <span class="lbl" id="newLbl"><span class="v-new">New PIN</span><span class="v-first">PIN</span></span>
+              <div class="digits masked" id="newBoxes" role="group" aria-labelledby="newLbl" aria-describedby="newMsg"></div>
+              <p class="pmsg" id="newMsg" aria-live="polite"></p>
+            </div>
+            <div class="pf">
+              <span class="lbl" id="confLbl"><span class="v-new">Confirm new PIN</span><span class="v-first">Confirm PIN</span></span>
+              <div class="digits masked" id="confBoxes" role="group" aria-labelledby="confLbl" aria-describedby="confMsg"></div>
+              <p class="pmsg" id="confMsg" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <aside class="np-side" aria-labelledby="rulesTitle">
+            <h2 id="rulesTitle"><span class="v-new">Rules for the new PIN</span><span class="v-first">Rules for your PIN</span></h2>
+            <ul class="rules" id="rules">
+              <li data-rule="len"><span class="ri"></span><span>6 digits</span><span class="sr"></span></li>
+              <li data-rule="hist" class="v-new"><span class="ri"></span><span>Not one of your last 3 PINs</span><span class="sr"></span></li>
+              <li data-rule="simple"><span class="ri"></span><span>Not a simple pattern like 123456 or 111111</span><span class="sr"></span></li>
+              <li data-rule="match"><span class="ri"></span><span><span class="v-new">Both new entries match</span><span class="v-first">Both entries match</span></span><span class="sr"></span></li>
+            </ul>
+            <p class="np-cycle"><i data-icon="calendar"></i><span><span class="v-new">The new PIN lasts 30 days, until Sat, Jan 16.</span><span class="v-first">Every 30 days you choose a new PIN, and your last 3 can't be used again.</span></span></p>
+            <div class="np-safe"><i data-icon="shieldcheck"></i><div>
+              <p>Your app password, PIN and security answers are stored only as salted Argon2id hashes. They can't be read back — not even by Remote Connect.</p>
+              <p class="v-new">To stop repeats, only the hashes of your last 3 PINs are kept.</p>
+            </div></div>
+          </aside>
+
+          <div class="np-actions">
+            <button type="button" class="btn ghost" id="showBtn" aria-pressed="false"><i data-icon="eye"></i><span>Show PINs</span></button>
+            <span class="np-done" id="npDone" aria-live="polite"></span>
+            <a class="btn ghost v-first" href="signup.html#code"><i data-icon="arrowleft"></i>Back</a>
+            <button type="submit" class="btn primary save" id="saveBtn"><span class="v-new">Save new PIN</span><span class="v-first">Create PIN</span></button>
+          </div>
+        </form>
+      </section>
+      <p class="auth-foot v-new">Forgot your PIN? <a class="link" href="signin.html">Sign in with your password</a></p>
+    </main>
+  </div></div>
+</div></div>
+</body>
+</html>

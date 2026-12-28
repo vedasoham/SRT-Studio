@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-os="ubuntu">
+<head>
+<meta charset="utf-8">
+<title>VPN &amp; logs — Remote Connect</title>
+<meta name="claude:search" content="VPN and connection logs page of a desktop SSH and SFTP tool mock-up. Three VPN profiles (OpenVPN, Cisco AnyConnect, Fortinet) list the servers that use them, each with its own VPN login and last test result. The main area is a connection log for VPN, SSH and file sessions with filters, search, raw log lines and hints for fixing errors.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="fusion.css">
+<script src="pages.js" defer></script>
+<script src="../assets/mock.js" defer></script>
+<script src="shell.js" defer></script>
+<style>
+  .vgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: 368px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 14px; padding: 0 20px 16px; }
+
+  /* ---------- VPN profiles (left column) ---------- */
+  .vcol { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: auto; scrollbar-width: thin; }
+  .ph-in { flex: 1; min-width: 0; }
+  .ph-top { display: flex; align-items: center; gap: 12px; }
+  .ph .end { position: relative; }
+  .vcard { padding: 12px 12px 6px; background: linear-gradient(160deg, color-mix(in oklab, var(--c) 11%, var(--surface)), var(--surface) 58%); }
+  .vcard.is-up { border-color: color-mix(in oklab, var(--c) 50%, var(--border)); }
+  .vh { display: flex; align-items: center; gap: 10px; }
+  .vlogo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; flex: none;
+    color: color-mix(in oklab, var(--c) var(--badge-mix), var(--badge-base)); background: color-mix(in oklab, var(--c) 22%, transparent); }
+  .vmeta { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+  .vmeta b { display: flex; align-items: center; gap: 7px; font-size: 13.5px; white-space: nowrap; }
+  .vmeta small { font: 11px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vst { display: flex; align-items: center; gap: 7px; min-width: 0; min-height: 28px; margin: 8px 0 0; font-size: 12px; white-space: nowrap; }
+  .vst b { font-weight: 700; flex: none; }
+  .vst .vx { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+  .vst .btn { margin-left: auto; flex: none; }
+  .vpanel { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 2px; }
+  .vpanel .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .vpanel .note-warn { padding: 8px 10px; font-size: 12px; }
+  .ubh { display: flex; align-items: baseline; gap: 6px; margin: 10px 0 2px; padding-top: 8px; border-top: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
+    font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; }
+  .ubh span { font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+  .ub { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 1px; align-items: center; padding: 6px 0; }
+  .ub + .ub { border-top: 1px dashed color-mix(in oklab, var(--border) 90%, transparent); }
+  .ub .l1 { display: flex; align-items: center; gap: 7px; min-width: 0; white-space: nowrap; }
+  .ub .l1 b { font-size: 12.5px; }
+  .ub .sq { width: 8px; height: 8px; border-radius: 3px; flex: none; background: var(--c); }
+  .ub .id { display: inline-flex; align-items: center; gap: 4px; min-width: 0; font: 11.5px var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+  .ub .id .ic { width: 12px; height: 12px; color: var(--faint); }
+  .ub .l1 .badge { height: 17px; font-size: 10px; }
+  .ub .res { grid-column: 1 / -1; display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+  .ub .res > span { overflow: hidden; text-overflow: ellipsis; }
+  .ub .res .ic { width: 13px; height: 13px; stroke-width: 2.4; }
+  .ub .res.none { color: var(--muted); font-weight: 500; }
+  .ub .res.busy { color: var(--accent-text); }
+  .ub .acts { grid-column: 2; grid-row: 1; display: flex; gap: 4px; }
+  .ub .acts .btn { height: 26px; }
+  .spin { animation: rc-spin 1s linear infinite; }
+  @keyframes rc-spin { to { transform: rotate(360deg); } }
+
+  .vroute { display: none; }
+  .vroute .cardh { padding-bottom: 2px; }
+  .menu { position: absolute; right: 0; top: 36px; z-index: 20; width: 272px; padding: 6px; border-radius: 12px; background: var(--surface);
+    border: 1px solid var(--border); box-shadow: var(--shadow); }
+  .menu[hidden] { display: none; }
+  .menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: 8px; background: none;
+    color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+  .menu button:hover, .menu button:focus-visible { background: var(--surface-2); }
+  .menu button small { display: block; color: var(--muted); font-size: 11px; }
+  .menu .vlogo { width: 28px; height: 28px; border-radius: 8px; }
+  .menu .hint { padding: 6px 8px 2px; font-size: 11.5px; }
+
+  /* ---------- connection logs (main area) ---------- */
+  .logs { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+  .lh { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 12px 8px 14px; }
+  .lh h2 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; white-space: nowrap; }
+  .lh h2 .ic { color: var(--accent-text); }
+  .lh .sub { min-width: 0; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lh .end { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: none; }
+  .srch { position: relative; width: 250px; }
+  .srch .ic { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; color: var(--faint); pointer-events: none; }
+  .srch .inp { height: 30px; padding-left: 30px; font-size: 12.5px; }
+  .srch .inp::-webkit-search-cancel-button { cursor: pointer; }
+  .lf { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 0 12px 10px 14px; border-bottom: 1px solid var(--border); }
+  .lf .seg > span { height: 26px; }
+  .lf .seg .n { font-size: 11px; font-weight: 700; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .lf .seg > span.on .n { color: inherit; }
+  .lf .seg > span.on.err { background: var(--err-soft); color: var(--err); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--err) 35%, transparent); }
+  .lf .seg > span.on.warn { background: var(--warn-soft); color: var(--warn); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--warn) 35%, transparent); }
+  .lf .seg .ic { width: 13px; height: 13px; }
+  .lf .vsep { width: 1px; height: 18px; background: var(--border); }
+  .lf .chip { height: 28px; background: var(--surface); }
+  .lf .chip .ic { width: 13px; height: 13px; }
+  .lf .chip.on { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 40%, transparent); }
+  .lf .lsel { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .lf select.inp { width: auto; height: 30px; font-size: 12.5px; padding-left: 10px; }
+  .lcols, .lrow { display: grid; grid-template-columns: 66px 88px 62px 96px minmax(0, 1fr) 16px; gap: 10px; align-items: center; padding: 0 12px 0 14px; }
+  .lcols { flex: none; height: 28px; font-size: 11px; font-weight: 700; color: var(--muted); background: var(--surface-2); border-bottom: 1px solid var(--border);
+    overflow: hidden; scrollbar-gutter: stable; }
+  .llist { flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; }
+  .lday { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 14px;
+    font-size: 11.5px; font-weight: 700; color: var(--muted); background: var(--surface-2); border-bottom: 1px solid var(--border); }
+  .lday small { color: var(--faint); font-weight: 600; }
+  .lrow { min-height: 33px; padding-top: 4px; padding-bottom: 4px; font-size: 12.5px; border-bottom: 1px solid color-mix(in oklab, var(--border) 60%, transparent); cursor: pointer; }
+  .lrow:hover { background: var(--surface-2); }
+  .lrow.open { background: color-mix(in oklab, var(--accent) 7%, var(--surface)); border-bottom-color: transparent; }
+  .lrow.new { animation: rc-new 1.6s ease-out; }
+  @keyframes rc-new { from { background: color-mix(in oklab, var(--accent) 22%, var(--surface)); } }
+  .lt { font: 12px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .lv { justify-self: start; display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px 0 6px; border-radius: 99px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .lv .ic { width: 12px; height: 12px; stroke-width: 2.4; }
+  .lv-ok .lv { background: var(--ok-soft); color: var(--ok); }
+  .lv-info .lv { background: var(--accent-soft); color: var(--accent-text); }
+  .lv-warn .lv { background: var(--warn-soft); color: var(--warn); }
+  .lv-err .lv { background: var(--err-soft); color: var(--err); }
+  .ls { display: flex; align-items: center; gap: 5px; min-width: 0; color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .ls .ic { width: 13px; height: 13px; }
+  .lsv { min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lm { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lrow.open .lm { white-space: normal; overflow-wrap: anywhere; line-height: 1.45; }
+  .lm code, .ldet code { font: 11.5px var(--mono); padding: 1px 5px; border-radius: 5px; background: var(--surface-3); }
+  .lm mark { padding: 0 1px; border-radius: 3px; color: inherit; background: color-mix(in oklab, var(--warn-fill) 45%, transparent); }
+  .lrow:focus-visible { outline-offset: -2px; }
+  .lc { width: 14px; height: 14px; color: var(--faint); transition: transform .15s; }
+  .lrow.open .lc { transform: rotate(180deg); color: var(--accent-text); }
+  .ldet { display: flex; flex-direction: column; gap: 8px; padding: 2px 14px 12px 90px; border-bottom: 1px solid color-mix(in oklab, var(--border) 60%, transparent);
+    background: color-mix(in oklab, var(--accent) 7%, var(--surface)); }
+  .lmeta { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 11.5px; color: var(--muted); }
+  .lmeta b { color: var(--text); font-weight: 600; }
+  .lraw { margin: 0; padding: 9px 12px; border-radius: 10px; background: var(--term-bg); border: 1px solid var(--border); color: var(--term-fg);
+    font: 12px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 210px; overflow: auto; }
+  .ldet .note-err, .ldet .note-warn, .ldet .note-ok { padding: 8px 12px; }
+  .ldet .note-err b, .ldet .note-warn b, .ldet .note-ok b { margin-right: 4px; }
+  .lempty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 48px 20px; color: var(--muted); text-align: center; }
+  .lempty .ic { width: 26px; height: 26px; color: var(--faint); }
+  .lfoot { flex: none; display: flex; align-items: center; gap: 12px; height: 32px; padding: 0 14px; border-top: 1px solid var(--border);
+    font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+  .lfoot .ic { width: 13px; height: 13px; }
+  .lfoot .end { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+  .lfoot b { color: var(--text); font-weight: 600; }
+
+  /* ---------- window sizes ---------- */
+  @container win (max-width: 1240px) {
+    .vgrid { grid-template-columns: 330px minmax(0, 1fr); gap: 12px; padding: 0 16px 14px; }
+    .ph { padding: 12px 16px 8px; }
+    .srch { width: 222px; }
+    .lh .sub { display: none; }
+    .lcols, .lrow { grid-template-columns: 62px 84px 24px 92px minmax(0, 1fr) 16px; gap: 8px; }
+    .ls span { display: none; }
+    .lcols .c-src { visibility: hidden; }
+    .ldet { padding-left: 14px; }
+    .vcol { gap: 6px; }
+    .vcard { padding: 8px 11px 3px; }
+    .ub .res { font-size: 11px; line-height: 1.25; }
+    .vst { margin-top: 6px; min-height: 26px; }
+    .ub { padding: 3px 0; }
+    .ub .acts .btn { height: 24px; }
+    .ubh { margin-top: 6px; padding-top: 5px; font-size: 10.5px; }
+    .lfoot .opt { display: none; }
+  }
+  @container win (max-width: 1040px) {
+    .vgrid { grid-template-columns: 296px minmax(0, 1fr); }
+    .srch { width: 204px; }
+    .lf .chip .lbl { display: none; }
+    .lcols, .lrow { grid-template-columns: 58px 28px 24px 86px minmax(0, 1fr) 16px; }
+    .lv { padding: 0; width: 22px; justify-content: center; }
+    .lv .t { display: none; }
+    .lcols .c-lv { visibility: hidden; }
+  }
+  @container win (min-width: 1800px) {
+    .vgrid { grid-template-columns: 420px minmax(0, 1fr); gap: 18px; padding: 0 24px 20px; }
+    .ph { padding: 20px 24px 14px; }
+    .lcols, .lrow { grid-template-columns: 74px 94px 70px 120px minmax(0, 1fr) 16px; gap: 14px; }
+    .lrow { min-height: 36px; font-size: 13px; }
+    .lraw { font-size: 12.5px; max-height: 300px; }
+    .srch { width: 320px; }
+    .vroute { display: block; }
+    .ldet { padding-left: 112px; }
+  }
+</style>
+</head>
+<body data-page="tunnels">
+<div class="stage"><div class="window">
+  <div class="body">
+    <main class="page">
+      <div class="ph">
+        <div class="ph-in">
+          <div class="ph-top"><h1>VPN &amp; logs</h1>
+            <span class="end">
+              <button class="btn" id="addVpn" aria-haspopup="menu" aria-expanded="false"><i data-icon="plus"></i>Add VPN</button>
+              <div class="menu" id="addMenu" role="menu" hidden></div>
+            </span></div>
+          <p>A VPN is the private tunnel some servers need before SSH can reach them. Here you see each VPN, which servers use it with their own login, and the log of every connection.</p>
+        </div>
+      </div>
+
+      <div class="vgrid">
+        <section class="vcol" aria-label="VPN profiles">
+          <div id="cards" style="display:contents"></div>
+          <section class="box vroute" aria-label="Route to aws-prod">
+            <div class="cardh"><i data-icon="route"></i>How aws-prod is reached<span class="end hint">the tunnel comes first, then SSH</span></div>
+            <div id="vroute" data-render="route" data-host="aws-prod"></div>
+          </section>
+        </section>
+
+        <section class="box logs" aria-label="Connection logs">
+          <div class="lh">
+            <h2><i data-icon="activity"></i>Connection logs</h2>
+            <span class="sub">every VPN, SSH and file session · newest first</span>
+            <span class="end">
+              <label class="srch"><i data-icon="search"></i><input class="inp" id="q" type="search" placeholder="Search logs and raw lines" aria-label="Search the logs"></label>
+              <button class="btn" id="copyBtn"><i data-icon="copy"></i>Copy</button>
+              <button class="btn" id="exportBtn"><i data-icon="download"></i>Export</button>
+            </span>
+          </div>
+          <div class="lf" id="filters">
+            <span class="seg" id="lvSeg" role="group" aria-label="Level"></span>
+            <span class="vsep"></span>
+            <span class="chips" id="srcChips" role="group" aria-label="Source"></span>
+            <span class="lsel">
+              <select class="inp" id="srvSel" aria-label="Server"></select>
+              <select class="inp" id="rangeSel" aria-label="Time range">
+                <option value="60">Last hour</option>
+                <option value="today">Today</option>
+                <option value="1440">Last 24 hours</option>
+                <option value="10080" selected>Last 7 days</option>
+                <option value="43200">Last 30 days</option>
+              </select>
+            </span>
+          </div>
+          <div class="lcols" aria-hidden="true"><span>Time</span><span class="c-lv">Level</span><span class="c-src">Source</span><span>Server</span><span>Message</span><span></span></div>
+          <div class="llist" id="llist"></div>
+          <div class="lfoot" id="lfoot"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div></div>
+<script>
+/* VPN & logs: VPN profiles with the servers that use them (each with its own VPN login and last test),
+   and the connection log. States: '' = all logs, 'errors' = errors only. Filters switch the state live. */
+window.RC_HASH_LIVE = true;
+(() => {
+
+/* d = days ago (0 today, Thu Dec 17 · 1 Wed Dec 16 · 2 Tue Dec 15); msg: `text` = code */
+const LOGS = [
+  { d: 0, t: '18:41:52', lv: 'info', src: 'files', srv: 'aws-prod', tool: 'SFTP',
+    msg: 'Upload `resnet50_v2.pt` → ~/models · 37 % · 18.6 MB/s · about 12 s left',
+    raw: ['18:41:20.004  open "/home/deploy/models/resnet50_v2.pt.part" (write, create)',
+      '18:41:20.011  from ~/Projects/lab-weights/resnet50_v2.pt · 382.5 MB · through Corp OpenVPN',
+      '18:41:52.611  142.0 of 382.5 MB written (37 %) · 18.6 MB/s · about 12 s left',
+      '18:41:52.611  SHA-256 is compared on both sides when the copy ends'] },
+  { d: 0, t: '18:38:31', lv: 'warn', src: 'vpn', srv: 'hpc-cluster', tool: 'openconnect 9.12 · AnyConnect', login: 'me@campus.example',
+    msg: 'Campus Cisco: waiting for the Duo push on your phone',
+    raw: ['SAML sign-in finished in the browser for me@campus.example',
+      'POST https://vpn.campus.example/+CSCOE+/saml/sp/acs',
+      'Got HTTP response: HTTP/1.1 200 OK',
+      'Duo: push sent to "Phone" (…4471) · waiting for approval, 60 s'],
+    fix: 'Approve the push in the Duo app on your phone. If nothing arrives within a minute, use Sign in on the Campus Cisco card again.' },
+  { d: 0, t: '18:38:02', lv: 'info', src: 'vpn', srv: 'hpc-cluster', tool: 'openconnect 9.12 · AnyConnect', login: 'me@campus.example',
+    msg: 'Campus Cisco: SAML sign-in opened in your browser',
+    raw: ['POST https://vpn.campus.example/',
+      'Connected to 198.51.100.24:443',
+      'SSL negotiation with vpn.campus.example',
+      'Connected to HTTPS on vpn.campus.example with ciphersuite (TLS1.3)-(ECDHE-SECP256R1)-(RSA-PSS-RSAE-SHA256)-(AES-256-GCM)',
+      'SAML login is required via REDIRECT to https://idp.campus.example/idp/profile/SAML2/Redirect/SSO',
+      'Opening the sign-in page in your default browser'] },
+  { d: 0, t: '18:22:40', lv: 'ok', src: 'files', srv: 'lab-gpu-01', tool: 'SFTP',
+    msg: 'Download `logs.tar.gz` finished · 96 MB in 4 s · SHA-256 matches',
+    raw: ['18:22:36.118  open "/home/me/runs/logs.tar.gz" (read)',
+      '18:22:40.307  96.0 of 96.0 MB read · 24 MB/s',
+      '18:22:40.391  SHA-256 9f2c…41ab on both sides · saved to ~/Projects/lab-weights/logs.tar.gz'] },
+  { d: 0, t: '18:13:05', lv: 'err', src: 'vpn', srv: 'client-db', tool: 'openfortivpn 1.24', login: 'ops-me',
+    msg: "Login test failed: the gateway refused ops-me's password",
+    raw: ['INFO:   Connected to gateway.',
+      'ERROR:  Could not authenticate to gateway. Please check the password, client certificate, etc.',
+      'DEBUG:  login failed (-12) · user ops-me · realm (none)',
+      'INFO:   Closed connection to gateway.',
+      'INFO:   Test finished · no tunnel was kept'],
+    fix: "The VPN password saved for client-db (ops-me) is still refused, as on Dec 16. Use Fix login under Used by › client-db to save the new one, then Test. Other servers keep their own VPN logins, so they are not affected." },
+  { d: 0, t: '18:12:04', lv: 'ok', src: 'ssh', srv: 'aws-prod', tool: 'SSH',
+    msg: 'Authenticated as `deploy` using publickey · terminal open',
+    raw: ['debug1: Authentications that can continue: publickey,password',
+      'debug1: Offering public key: ED25519 SHA256:9mXc…T4w (id_ed25519, from the vault)',
+      'debug1: Server accepts key: ED25519 SHA256:9mXc…T4w',
+      'Authenticated to 10.0.15.42 ([10.0.15.42]:22) using "publickey".',
+      'debug1: channel 0: new session · pty xterm-256color 132x36'] },
+  { d: 0, t: '18:12:03', lv: 'ok', src: 'ssh', srv: 'aws-prod', tool: 'SSH',
+    msg: 'Host key verified · ED25519 SHA256:Qm4b…eRtU matches the saved key',
+    raw: ['debug1: Connecting to 10.0.15.42 [10.0.15.42] port 22 (through Corp OpenVPN, tun0).',
+      'debug1: Connection established.',
+      'debug1: Remote protocol version 2.0, remote software version OpenSSH_8.9p1 Ubuntu-3ubuntu0.10',
+      'debug1: kex: algorithm: curve25519-sha256 · cipher: chacha20-poly1305@openssh.com',
+      'debug1: Server host key: ssh-ed25519 SHA256:Qm4b7nE0r2vZ1xHk9pT3sYwC8aLdF5gJ6uI0oP2eRtU',
+      "debug1: Host '10.0.15.42' is known and matches the ED25519 host key."] },
+  { d: 0, t: '18:05:40', lv: 'warn', src: 'vpn', srv: 'hpc-cluster', tool: 'openconnect 9.12 · AnyConnect', login: 'me@campus.example',
+    msg: 'Campus Cisco: the session ended · sign in again (SAML + Duo)',
+    raw: ['Session terminated by server; reason: Max time exceeded',
+      'Not reconnecting: the gateway asks for a new SAML sign-in',
+      'Tunnel closed · routes 172.16.0.0/12 removed'],
+    fix: 'Use Sign in on the Campus Cisco card: you sign in in the browser (SAML), then approve the Duo push. hpc-cluster reconnects by itself.' },
+  { d: 0, t: '18:02:13', lv: 'ok', src: 'vpn', srv: 'aws-prod', tool: 'openvpn 2.7.0', login: 'prod-ops-07',
+    msg: 'Corp OpenVPN: `Initialization Sequence Completed` · tunnel up · 28 ms',
+    raw: ['2026-12-17 18:02:12 [vpn.corp.example] Peer Connection Initiated with [AF_INET]203.0.113.10:1194',
+      "2026-12-17 18:02:13 PUSH: Received control message: 'PUSH_REPLY,route 10.0.0.0 255.255.0.0,dhcp-option DNS 10.0.0.2,ifconfig 10.8.0.14 255.255.255.0,peer-id 3,cipher AES-256-GCM'",
+      '2026-12-17 18:02:13 TUN/TAP device tun0 opened',
+      '2026-12-17 18:02:13 net_addr_v4_add: 10.8.0.14/24 dev tun0',
+      '2026-12-17 18:02:13 Initialization Sequence Completed'] },
+  { d: 0, t: '18:02:13', lv: 'info', src: 'vpn', srv: 'aws-prod', tool: 'openvpn 2.7.0', login: 'prod-ops-07',
+    msg: 'Route added `10.0.0.0/16` via 10.8.0.1 · DNS 10.0.0.2 for corp.example only',
+    raw: ['2026-12-17 18:02:13 net_route_v4_add: 10.0.0.0/16 via 10.8.0.1 dev [NULL] table 0 metric -1',
+      '2026-12-17 18:02:13 DNS 10.0.0.2 used for corp.example only · other traffic stays on your own network'] },
+  { d: 0, t: '18:02:12', lv: 'info', src: 'vpn', srv: 'aws-prod', tool: 'openvpn 2.7.0', login: 'prod-ops-07',
+    msg: 'TLS handshake OK with vpn.corp.example · TLS 1.3 · AES-256-GCM',
+    raw: ['2026-12-17 18:02:12 TLS: Initial packet from [AF_INET]203.0.113.10:1194, sid=7f3a9c21 4be0d215',
+      '2026-12-17 18:02:12 VERIFY OK: depth=1, CN=Corp VPN CA',
+      '2026-12-17 18:02:12 VERIFY OK: depth=0, CN=vpn.corp.example',
+      '2026-12-17 18:02:12 Control Channel: TLSv1.3, cipher TLSv1.3 TLS_AES_256_GCM_SHA384, peer certificate: 2048 bit RSA, signature: RSA-SHA256'] },
+  { d: 0, t: '18:02:11', lv: 'info', src: 'vpn', srv: 'aws-prod', tool: 'openvpn 2.7.0', login: 'prod-ops-07',
+    msg: "Corp OpenVPN starting with aws-prod's own VPN login `prod-ops-07`",
+    raw: ['2026-12-17 18:02:11 OpenVPN 2.7.0 x86_64-pc-linux-gnu [SSL (OpenSSL)] [LZO] [LZ4] [EPOLL] [PKCS11] [MH/PKTINFO] [AEAD] [DCO]',
+      '2026-12-17 18:02:11 config corp.ovpn · auth-user-pass prod-ops-07 / ********',
+      '2026-12-17 18:02:11 TCP/UDP: Preserving recently used remote address: [AF_INET]203.0.113.10:1194',
+      '2026-12-17 18:02:11 UDPv4 link remote: [AF_INET]203.0.113.10:1194'] },
+  { d: 0, t: '17:58:20', lv: 'ok', src: 'files', srv: 'hpc-cluster', tool: 'SFTP',
+    msg: 'Upload `sweep_configs/` finished · 214 files, 3.1 MB in 2 s · sent as one tar stream',
+    raw: ['17:58:18.204  214 files from ~/Projects/thesis/sweep_configs packed as one tar stream (3.1 MB)',
+      '17:58:18.230  open "/scratch/me/sweeps/sweep_configs.tar" (write, create) · through Campus Cisco',
+      '17:58:20.117  unpacked on the server into /scratch/me/sweeps/sweep_configs/ · 214 files',
+      '17:58:20.152  SHA-256 matches for all 214 files'] },
+  { d: 0, t: '17:45:10', lv: 'info', src: 'ssh', srv: 'lab-gpu-02', tool: 'SSH',
+    msg: 'Disconnected: you closed the tab · session lasted 25 min',
+    raw: ['debug1: client_input_channel_req: channel 0 rtype exit-status reply 0',
+      'debug1: channel 0: free: client-session, nchannels 1',
+      'Transferred: sent 21480, received 412906 bytes, in 1502.3 seconds',
+      'Connection to 192.168.1.101 closed.'] },
+  { d: 0, t: '14:05:12', lv: 'ok', src: 'ssh', srv: 'lab-gpu-01', tool: 'SSH',
+    msg: 'Authenticated as `me` using publickey · lab network, no VPN needed',
+    raw: ['debug1: Connecting to 192.168.1.100 [192.168.1.100] port 22.',
+      "debug1: Host '192.168.1.100' is known and matches the ED25519 host key.",
+      'debug1: Authentications that can continue: publickey,password',
+      'debug1: Offering public key: ED25519 SHA256:9mXc…T4w (id_ed25519, from the vault)',
+      'Authenticated to 192.168.1.100 ([192.168.1.100]:22) using "publickey".'] },
+  { d: 0, t: '06:05:02', lv: 'ok', src: 'ssh', srv: 'hpc-cluster', tool: 'SSH',
+    msg: 'Authenticated as `me` using publickey · through Campus Cisco',
+    raw: ['debug1: Connecting to 172.16.4.20 [172.16.4.20] port 22 (through Campus Cisco, tun1).',
+      "debug1: Host '172.16.4.20' is known and matches the ED25519 host key.",
+      'debug1: Offering public key: ED25519 SHA256:9mXc…T4w (id_ed25519, from the vault)',
+      'Authenticated to 172.16.4.20 ([172.16.4.20]:22) using "publickey".'] },
+  { d: 0, t: '06:04:31', lv: 'ok', src: 'vpn', srv: 'hpc-cluster', tool: 'openconnect 9.12 · AnyConnect', login: 'me@campus.example',
+    msg: 'Campus Cisco up with `me@campus.example` · SAML + Duo · 39 ms',
+    raw: ['SAML sign-in finished in the browser for me@campus.example',
+      'Duo: push approved',
+      'Connected as 172.16.200.41, using SSL, with DTLS in progress',
+      'Configured as 172.16.200.41 · routes 172.16.0.0/12 · session limit 12 h'] },
+  { d: 1, t: '22:47:30', lv: 'warn', src: 'vpn', srv: 'staging-api', tool: 'openvpn 2.7.0', login: 'stage-ops-07',
+    msg: 'Corp OpenVPN dropped: no reply for 60 s · the download paused at 61 %',
+    raw: ['2026-12-16 22:47:30 [vpn.corp.example] Inactivity timeout (--ping-restart), restarting',
+      '2026-12-16 22:47:30 SIGUSR1[soft,ping-restart] received, process restarting',
+      '2026-12-16 22:47:35 Restart pause, 5 second(s)',
+      '2026-12-16 22:48:35 Gave up after 12 tries · the transfer waits for the VPN'],
+    fix: 'Nothing: the download of db_dump_dec16.sql.gz continues from 61 % by itself when Corp OpenVPN is back for staging-api. You can follow it in Files › Queue & history.' },
+  { d: 1, t: '22:30:05', lv: 'ok', src: 'vpn', srv: 'staging-api', tool: 'openvpn 2.7.0', login: 'stage-ops-07',
+    msg: "Corp OpenVPN up with staging-api's own VPN login `stage-ops-07` · 30 ms",
+    raw: ['2026-12-16 22:30:04 config corp.ovpn · auth-user-pass stage-ops-07 / ********',
+      '2026-12-16 22:30:04 VERIFY OK: depth=0, CN=vpn.corp.example',
+      '2026-12-16 22:30:05 net_route_v4_add: 10.0.0.0/16 via 10.8.0.1 dev [NULL] table 0 metric -1',
+      '2026-12-16 22:30:05 Initialization Sequence Completed'] },
+  { d: 1, t: '21:04:13', lv: 'err', src: 'files', srv: 'client-db', tool: 'SFTP',
+    msg: 'Upload `pg_hba.conf` did not start: the Client Fortinet login failed',
+    raw: ['21:04:11.020  queued: pg_hba.conf → client-db:/etc/postgresql/16/main (4.6 KB)',
+      '21:04:11.021  needs Client Fortinet with the VPN login ops-me',
+      '21:04:13.402  stopped: VPN login failed (-12) · nothing was written on client-db'],
+    fix: "Fix client-db's VPN password first (Fix login, under Used by › client-db), then retry the upload in Files › Queue & history." },
+  { d: 1, t: '21:04:12', lv: 'err', src: 'vpn', srv: 'client-db', tool: 'openfortivpn 1.24', login: 'ops-me',
+    msg: "Client Fortinet: login failed (-12) · the gateway refused ops-me's password",
+    raw: ['INFO:   Connected to gateway.',
+      'ERROR:  Could not authenticate to gateway. Please check the password, client certificate, etc.',
+      'DEBUG:  login failed (-12) · user ops-me · realm (none)',
+      'INFO:   Closed connection to gateway.',
+      'INFO:   Logged out.'],
+    fix: "The VPN password saved for client-db (ops-me) was refused. Use Fix login under Used by › client-db, then Test. Other servers keep their own VPN logins, so they are not affected." },
+  { d: 1, t: '09:41:02', lv: 'ok', src: 'ssh', srv: 'hpc-cluster', tool: 'SSH',
+    msg: 'Authenticated as `me` using publickey · through Campus Cisco',
+    raw: ['debug1: Connecting to 172.16.4.20 [172.16.4.20] port 22 (through Campus Cisco, tun1).',
+      "debug1: Host '172.16.4.20' is known and matches the ED25519 host key.",
+      'debug1: Offering public key: ED25519 SHA256:9mXc…T4w (id_ed25519, from the vault)',
+      'Authenticated to 172.16.4.20 ([172.16.4.20]:22) using "publickey".'] },
+  { d: 1, t: '09:40:12', lv: 'ok', src: 'vpn', srv: 'hpc-cluster', tool: 'openconnect 9.12 · AnyConnect', login: 'me@campus.example',
+    msg: 'Campus Cisco up with `me@campus.example` · SAML + Duo · 41 ms',
+    raw: ['SAML sign-in finished in the browser for me@campus.example',
+      'Duo: push approved',
+      'Connected as 172.16.200.37, using SSL, with DTLS in progress',
+      'Configured as 172.16.200.37 · routes 172.16.0.0/12'] },
+  { d: 1, t: '09:14:22', lv: 'err', src: 'ssh', srv: 'lab-nas-01', tool: 'SSH',
+    msg: 'Connection timed out: 192.168.1.10 port 22 did not answer within 10 s',
+    raw: ['debug1: Connecting to 192.168.1.10 [192.168.1.10] port 22.',
+      'debug1: connect to address 192.168.1.10 port 22: Connection timed out',
+      'ssh: connect to host 192.168.1.10 port 22: Connection timed out'],
+    fix: 'lab-nas-01 is on the lab network (no VPN). Check that it is switched on and that this computer is on the lab network, then connect again.' },
+  { d: 2, t: '14:26:09', lv: 'err', src: 'ssh', srv: 'lab-nas-01', tool: 'SSH',
+    msg: 'Host key changed · not connected until you compare the fingerprints',
+    raw: ['debug1: Connecting to 192.168.1.10 [192.168.1.10] port 22.',
+      'debug1: Server host key: ssh-ed25519 SHA256:Rr8T…m2A',
+      'WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!',
+      'The saved key for 192.168.1.10 is SHA256:Vb3k…P0w (Jun 2, 2025).',
+      'Host key verification failed.'],
+    fix: 'lab-nas-01 may have been reinstalled. Ask the lab admin for its new fingerprint and compare it under Keys & passwords › Known host keys before you trust it. Until then Remote Connect does not connect to it.' },
+];
+LOGS.forEach((e, i) => { e.id = i + 1; });
+
+/* which login each VPN is using now, and the last login test per server */
+const VS = {
+  'corp-ovpn': { st: 'up', as: 'aws-prod', ping: 28, since: '18:02' },
+  'campus-cisco': { st: 'login' },
+  'client-forti': { st: 'off' },
+};
+const TEST = {
+  'aws-prod': { r: 'ok', when: 'today 18:12' },
+  'staging-api': { r: 'ok', when: 'Dec 16, 22:30' },
+  'hpc-cluster': { r: 'ok', how: 'signed in', when: 'today 06:04' },
+  'client-db': { r: 'fail', why: 'wrong password', when: 'today 18:13' },
+};
+const VSUB = {
+  'corp-ovpn': 'corp.ovpn · vpn.corp.example',
+  'campus-cisco': 'vpn.campus.example · SAML + Duo',
+  'client-forti': 'sslvpn.client.example · FortiToken',
+};
+const TOOL = { 'corp-ovpn': 'openvpn 2.7.0', 'campus-cisco': 'openconnect 9.12 · AnyConnect', 'client-forti': 'openfortivpn 1.24' };
+
+document.addEventListener('rc:ready', () => {
+  const { icon, esc, srv } = RC;
+  const $ = s => document.querySelector(s);
+  const LV = { ok: ['check', 'OK'], info: ['info', 'Info'], warn: ['alert', 'Warning'], err: ['x', 'Error'] };
+  const SRC = { vpn: ['shield', 'VPN'], ssh: ['terminal', 'SSH'], files: ['folder', 'Files'] };
+  const DAY = ['Today · Thursday, Dec 17', 'Yesterday · Wednesday, Dec 16', 'Tuesday, Dec 15'];
+  const DATE = ['Dec 17', 'Dec 16', 'Dec 15'];
+  const NOW = 18 * 60 + 42;
+  const F = { lv: 'all', src: new Set(), srv: '', range: '10080', q: '' };
+  const open = new Set();
+  const two = n => String(n).padStart(2, '0');
+  let clock = 18 * 3600 + 42 * 60 + 31;
+  const stamp = () => { clock += 6; return `${two(clock / 3600 | 0)}:${two((clock / 60 | 0) % 60)}:${two(clock % 60)}`; };
+  const hhmm = () => `${two(clock / 3600 | 0)}:${two((clock / 60 | 0) % 60)}`;
+  const users = id => RC.SERVERS.filter(s => s.vpn === id);
+  const osText = s => RC.isWin() ? s.replace('~/Projects/lab-weights', 'D:\\Projects\\lab-weights').replace('x86_64-pc-linux-gnu', 'Windows-MSVC').replace(' [EPOLL]', '') : s;
+
+  /* ---------- filtering ---------- */
+  const ago = e => { const [h, m] = e.t.split(':').map(Number); return Math.max(0, e.d * 1440 + NOW - h * 60 - m); };
+  const plain = e => e.msg.replace(/`/g, '');
+  const hay = e => `${plain(e)} ${e.srv} ${e.login || ''} ${e.tool} ${e.raw.join(' ')}`.toLowerCase();
+  const base = e => (F.range === 'today' ? e.d === 0 : ago(e) <= +F.range) && (!F.src.size || F.src.has(e.src)) &&
+    (!F.srv || e.srv === F.srv) && (!F.q.trim() || hay(e).includes(F.q.trim().toLowerCase()));
+  const shown = () => LOGS.filter(e => base(e) && (F.lv === 'all' || e.lv === F.lv));
+
+  const hl = s => {
+    const q = F.q.trim();
+    if (!q) return esc(s);
+    const lo = s.toLowerCase(), ql = q.toLowerCase();
+    let out = '', i = 0, j;
+    while ((j = lo.indexOf(ql, i)) >= 0) { out += esc(s.slice(i, j)) + `<mark>${esc(s.slice(j, j + q.length))}</mark>`; i = j + q.length; }
+    return out + esc(s.slice(i));
+  };
+  const msgHtml = e => osText(e.msg).split('`').map((p, i) => (i % 2 ? `<code>${hl(p)}</code>` : hl(p))).join('');
+  const rawHtml = line => {
+    line = osText(line);
+    const m = line.match(/^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d |\d\d:\d\d:\d\d\.\d{3} {2}|debug1: |INFO: {3}|ERROR: {2}|DEBUG: {2})/);
+    const pre = m ? m[1] : '', rest = line.slice(pre.length);
+    const cls = /ERROR|failed|timed out|refused|Could not|HAS CHANGED/i.test(line) ? 't-r'
+      : /timeout|restarting|waiting|Restart pause|Gave up|terminated|Not reconnecting|paused|closed by/i.test(line) ? 't-y'
+      : /Initialization Sequence Completed|Authenticated to|VERIFY OK|matches the|accepts key|on both sides|Peer Connection Initiated|approved|resumed/.test(line) ? 't-g' : '';
+    return (pre ? `<span class="${/ERROR/.test(pre) ? 't-r' : 't-d'}">${esc(pre)}</span>` : '') + (cls ? `<span class="${cls}">${esc(rest)}</span>` : esc(rest));
+  };
+
+  /* ---------- log list ---------- */
+  function detail(e) {
+    // Ubuntu: OpenVPN and Cisco through NetworkManager, Fortinet's openfortivpn started by the app (no NM plugin in Ubuntu 26.04);
+    // Windows: every client comes with the app, and Fortinet runs in openconnect's Fortinet mode
+    const forti = /openfortivpn/.test(e.tool), tool = RC.isWin() && forti ? 'openconnect 9.12 · Fortinet mode' : e.tool;
+    const runner = e.src !== 'vpn' ? '' : RC.isWin() || forti ? ' · started by Remote Connect' : ' · through NetworkManager';
+    const meta = `<span><b>${esc(tool)}</b>${runner}</span><span>Server <b>${e.srv}</b></span>` +
+      (e.login ? `<span>VPN login <b class="mono">${e.login}</b></span>` : '') + `<span>${DATE[e.d]}, ${e.t}</span>`;
+    const note = !e.fix ? '' : `<div class="note-${e.lv === 'err' ? 'err' : 'warn'}">${icon(e.lv === 'err' ? 'alert' : 'info')}<span><b>${e.lv === 'err' ? 'How to fix' : 'What to do'}</b>${esc(e.fix)}</span></div>`;
+    return `<div class="ldet"><div class="lmeta">${meta}</div><pre class="lraw" aria-label="Raw log">${e.raw.map(rawHtml).join('\n')}</pre>${note}</div>`;
+  }
+  function row(e) {
+    const o = open.has(e.id);
+    return `<div class="lrow lv-${e.lv}${o ? ' open' : ''}${e.fresh ? ' new' : ''}" data-id="${e.id}" role="button" tabindex="0" aria-expanded="${o}">
+      <span class="lt">${e.t}</span><span class="lv">${icon(LV[e.lv][0])}<span class="t">${LV[e.lv][1]}</span></span>
+      <span class="ls" title="${SRC[e.src][1]}">${icon(SRC[e.src][0])}<span>${SRC[e.src][1]}</span></span>
+      <span class="lsv">${e.srv}</span><span class="lm">${msgHtml(e)}</span>${icon('chevdown', 'lc')}</div>${o ? detail(e) : ''}`;
+  }
+  function drawList() {
+    const list = shown();
+    let h = '', d = -1;
+    for (const e of list) {
+      if (e.d !== d) {
+        d = e.d;
+        const c = list.filter(x => x.d === d).length;
+        h += `<div class="lday">${DAY[d]}<small>${c} ${c === 1 ? 'entry' : 'entries'}</small></div>`;
+      }
+      h += row(e);
+    }
+    $('#llist').innerHTML = h || `<div class="lempty">${icon('search')}<span>No log entries match these filters.</span><button class="btn sm" data-act="reset">Show all logs</button></div>`;
+    LOGS.forEach(e => { e.fresh = false; });
+    $('#lfoot').innerHTML = `<span>Showing <b>${list.length}</b> of ${LOGS.length} entries</span>
+      <span class="opt">${icon('clock')}Kept 30 days on this computer</span><span>${icon('lock')}Passwords and one-time codes are masked</span>
+      <span class="end"><span class="dot on"></span>Live: new entries appear at the top</span>`;
+  }
+  function drawFilters() {
+    const b = LOGS.filter(base), n = lv => b.filter(e => e.lv === lv).length;
+    $('#lvSeg').innerHTML = [['all', 'All', b.length, ''], ['err', 'Errors', n('err'), 'x'], ['warn', 'Warnings', n('warn'), 'alert']]
+      .map(([k, l, c, ic]) => `<span class="${k}${F.lv === k ? ' on' : ''}" data-lv="${k}" role="button" tabindex="0" aria-pressed="${F.lv === k}">${ic ? icon(ic) : ''}${l}<span class="n">${c}</span></span>`).join('');
+    $('#srcChips').innerHTML = Object.entries(SRC).map(([k, [ic, l]]) =>
+      `<span class="chip${F.src.has(k) ? ' on' : ''}" data-src="${k}" role="button" tabindex="0" aria-pressed="${F.src.has(k)}" title="Only ${l} entries">${icon(ic)}<span class="lbl">${l}</span></span>`).join('');
+  }
+  function syncState() {
+    const want = F.lv === 'err' ? 'errors' : '';
+    if (RC.state() !== want) history.replaceState(null, '', location.pathname + location.search + (want ? '#' + want : ''));
+    document.querySelectorAll('.pv .pvst a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + want));
+  }
+  const draw = () => { drawFilters(); drawList(); syncState(); };
+
+  function applyState(h) {
+    F.lv = h === 'errors' ? 'err' : 'all';
+    open.clear();
+    const first = h === 'errors' ? LOGS.find(e => e.lv === 'err' && e.src === 'vpn' && base(e)) || LOGS.find(e => e.lv === 'err' && base(e)) : LOGS.find(e => e.id === 2);
+    if (first) open.add(first.id);
+    draw();
+  }
+  function addLog(e) {
+    Object.assign(e, { id: LOGS.reduce((m, x) => Math.max(m, x.id), 0) + 1, d: 0, t: stamp(), fresh: true });
+    LOGS.unshift(e);
+    draw();
+  }
+
+  /* ---------- VPN profiles ---------- */
+  function stateLine(v, s) {
+    const u = s.as && srv(s.as), x = t => `<span class="vx">${t}</span>`;
+    return {
+      up: `<span class="dot on"></span><b class="ok-t">Up · ${s.ping} ms</b>${x('since ' + s.since)}`,
+      login: `<span class="dot wait"></span><b class="warn-t">Sign-in needed</b>${x(s.note || 'since 18:05')}`,
+      off: `<span class="dot off"></span><b>Off</b>${x('starts with ' + users(v.id).map(y => y.id).join(' or '))}`,
+      connecting: `<span class="dot wait"></span><b class="warn-t">Connecting…</b>${x(u ? 'as ' + u.vpnId : '')}`,
+      saml: `<span class="dot wait"></span><b class="warn-t">Sign in in your browser…</b>${x('SAML')}`,
+      duo: `<span class="dot wait"></span><b class="warn-t">Waiting for Duo push</b>${x('on your phone')}`,
+      failed: `<span class="dot err"></span><b class="err-t">Failed: ${s.why}</b>${x('today ' + s.when)}`,
+    }[s.st];
+  }
+  function control(s) {
+    if (s.panel) return '';
+    if (s.st === 'up') return `<button class="btn sm" data-act="disconnect">${icon('power')}Disconnect</button>`;
+    if (s.st === 'login') return `<button class="btn sm primary" data-act="signin">${icon('globe')}Sign in</button>`;
+    if (s.st === 'off' || s.st === 'failed') return `<button class="btn sm soft" data-act="connect">${icon('power')}Connect</button>`;
+    return `<button class="btn sm ghost" data-act="cancel">${icon('x')}Cancel</button>`;
+  }
+  function panel(v, s) {
+    if (s.panel === 'confirm') return `<div class="vpanel"><div class="note-warn">${icon('alert')}<span>aws-prod's terminal and the upload of resnet50_v2.pt use this tunnel. They pause until it is back.</span></div>
+      <div class="row"><button class="btn sm danger" data-act="do-disconnect">${icon('power')}Disconnect</button><button class="btn sm ghost" data-act="close">Keep it on</button></div></div>`;
+    if (s.panel === 'choose') return `<div class="vpanel"><span class="hint">Connect with whose VPN login?</span><div class="row">${users(v.id).map(u =>
+      `<button class="btn sm" data-as="${u.id}">${icon('key')}${u.id} · <span class="mono">${u.vpnId}</span></button>`).join('')}<button class="btn sm ghost" data-act="close">Cancel</button></div></div>`;
+    return '';
+  }
+  function ubRow(u, v, s) {
+    const r = TEST[u.id], inUse = s.st === 'up' && s.as === u.id;
+    const res = r.busy ? `<span class="res busy">${icon('refresh', 'spin')}<span>Testing ${u.vpnId}…</span></span>`
+      : r.r === 'ok' ? `<span class="res ok-t">${icon('check')}<span>Works · ${r.how || 'tested'} ${r.when}</span></span>`
+      : r.r === 'fail' ? `<span class="res err-t">${icon('x')}<span>Failed: ${r.why} · ${r.when}</span></span>`
+      : `<span class="res none">${icon('info')}<span>Not tested · signing in tests it</span></span>`;
+    const acts = (r.r === 'fail' && !r.busy ? `<a class="btn sm soft" href="keys.html" title="Change ${u.id}'s VPN password in Keys &amp; passwords">${icon('key')}Fix login</a>` : '') +
+      (v.type === 'cisco' ? '' : `<button class="btn sm" data-test="${u.id}"${r.busy ? ' disabled' : ''} title="Check ${u.vpnId} against ${v.name} now">Test</button>`);
+    return `<div class="ub" data-srv="${u.id}"><span class="l1"><span class="sq"></span><b>${u.id}</b><span class="id" title="VPN ID">${icon('key')}${u.vpnId}</span>${inUse ? '<span class="badge ok">in use</span>' : ''}</span>
+      <span class="acts">${acts}</span>${res}</div>`;
+  }
+  function drawRoute() {
+    const s = VS['corp-ovpn'], el = $('#vroute');
+    const on = s.st === 'up' && s.as === 'aws-prod';
+    el.dataset.vpn = on ? 'up' : 'off';
+    el.dataset.dot = on ? 'on' : 'off';
+    RC_EXTRA.route(el);
+  }
+  /* keep the window's status bar in step with what happens on this page */
+  function syncStatus() {
+    const items = [...document.querySelectorAll('.statusbar .item')], find = t => items.find(i => i.textContent.includes(t));
+    const c = VS['corp-ovpn'], k = VS['campus-cisco'];
+    const corp = find('Corp OpenVPN'), cis = find('Campus Cisco'), speed = find('MB/s') || find('paused');
+    if (corp) corp.innerHTML = `<span class="dot ${c.st === 'up' ? 'on' : c.st === 'off' ? 'off' : 'wait'}"></span>Corp OpenVPN · ${c.st === 'up' ? c.ping + ' ms' : c.st === 'off' ? 'off' : '…'}`;
+    if (cis) cis.innerHTML = `<span class="dot ${k.st === 'up' ? 'on' : 'wait'}"></span>Campus Cisco · ${k.st === 'up' ? k.ping + ' ms' : 'sign in'}`;
+    if (speed) speed.textContent = c.st === 'up' && c.as === 'aws-prod' ? '37% · 18.6 MB/s' : '37% · paused';
+  }
+  function drawCards() {
+    drawRoute();
+    syncStatus();
+    $('#cards').innerHTML = RC.VPNS.map(v => {
+      const s = VS[v.id], us = users(v.id);
+      return `<article class="box vcard c-${v.type}${s.st === 'up' ? ' is-up' : ''}" data-vpn="${v.id}" aria-label="${v.name}">
+        <div class="vh"><span class="vlogo">${icon('shield')}</span><span class="vmeta"><b>${v.name}${RC.badge(v.type)}</b><small title="${VSUB[v.id]}">${VSUB[v.id]}</small></span></div>
+        <div class="vst">${stateLine(v, s)}${control(s)}</div>${panel(v, s)}
+        <div class="ubh">Used by<span>${us.length > 1 ? '· same file, own VPN ID and password' : ''}</span></div>
+        ${us.map(u => ubRow(u, v, s)).join('')}</article>`;
+    }).join('');
+  }
+
+  const vlog = (id, as, lv, msg, raw, fix) => addLog({ lv, src: 'vpn', srv: as, tool: TOOL[id], login: srv(as).vpnId, msg, raw, fix });
+  function connect(id, as) {
+    const s = VS[id], v = RC.vpnById(id), u = srv(as);
+    Object.assign(s, { st: 'connecting', as, panel: null });
+    drawCards();
+    vlog(id, as, 'info', `${v.name} starting with ${as}'s own VPN login \`${u.vpnId}\``, [`connecting to ${v.gw} · ${v.proto} · user ${u.vpnId} / ********`]);
+    s.timer = setTimeout(() => {
+      if (id === 'client-forti') {
+        Object.assign(s, { st: 'failed', why: 'wrong password', when: hhmm() });
+        Object.assign(TEST[as], { r: 'fail', why: 'wrong password', when: 'today ' + hhmm() });
+        vlog(id, as, 'err', `Client Fortinet: login failed (-12) · the gateway refused ${u.vpnId}'s password`,
+          ['INFO:   Connected to gateway.', 'ERROR:  Could not authenticate to gateway. Please check the password, client certificate, etc.',
+            `DEBUG:  login failed (-12) · user ${u.vpnId} · realm (none)`, 'INFO:   Closed connection to gateway.'],
+          `The VPN password saved for ${as} (${u.vpnId}) was refused again. Use Fix login under Used by › ${as}, then Test.`);
+        RC.toast(`Client Fortinet refused ${u.vpnId}'s password`, 'warn');
+      } else {
+        Object.assign(s, { st: 'up', ping: as === 'staging-api' ? 30 : 28, since: hhmm() });
+        Object.assign(TEST[as], { r: 'ok', when: 'today ' + hhmm() });
+        vlog(id, as, 'ok', `${v.name}: \`Initialization Sequence Completed\` · tunnel up · ${s.ping} ms`,
+          [`VERIFY OK: depth=0, CN=${v.gw}`, `net_route_v4_add: ${v.routes} via 10.8.0.1 dev [NULL] table 0 metric -1`, 'Initialization Sequence Completed']);
+        if (as === 'aws-prod' && s.paused) {
+          s.paused = false;
+          addLog({ lv: 'info', src: 'files', srv: 'aws-prod', tool: 'SFTP', msg: 'Upload `resnet50_v2.pt` resumed at 37 % · Corp OpenVPN is back',
+            raw: ['reopened "/home/deploy/models/resnet50_v2.pt.part" at 142.0 MB · resumed, nothing sent twice'] });
+        }
+        RC.toast(`${v.name} is up as ${u.vpnId}`);
+      }
+      drawCards();
+    }, 1400);
+  }
+  function disconnect(id) {
+    const s = VS[id], v = RC.vpnById(id), as = s.as;
+    Object.assign(s, { st: id === 'campus-cisco' ? 'login' : 'off', as: null, panel: null, note: 'signed out ' + hhmm() });
+    vlog(id, as, 'info', `${v.name} disconnected by you · ${srv(as).vpnId} signed out`, [`SIGTERM received, sending exit notification to peer`, `Closing TUN/TAP interface · routes ${v.routes} removed`]);
+    if (id === 'corp-ovpn' && as === 'aws-prod') {
+      s.paused = true;
+      addLog({ lv: 'warn', src: 'ssh', srv: 'aws-prod', tool: 'SSH', msg: 'Connection closed: Corp OpenVPN went down · the terminal reconnects when it is back',
+        raw: ['client_loop: send disconnect: Broken pipe'], fix: 'Connect Corp OpenVPN again with aws-prod\'s login; the terminal tab reconnects by itself.' });
+      addLog({ lv: 'warn', src: 'files', srv: 'aws-prod', tool: 'SFTP', msg: 'Upload `resnet50_v2.pt` paused at 37 % · resumes when Corp OpenVPN is back',
+        raw: ['write failed: connection lost · 142.0 of 382.5 MB kept in resnet50_v2.pt.part'], fix: 'Nothing: the upload continues from 37 % by itself once Corp OpenVPN is up again.' });
+    }
+    drawCards();
+    RC.toast(`${v.name} disconnected`, 'info');
+  }
+  function signin(id) {
+    const s = VS[id];
+    Object.assign(s, { st: 'saml', as: 'hpc-cluster' });
+    drawCards();
+    vlog(id, 'hpc-cluster', 'info', 'Campus Cisco: SAML sign-in opened in your browser', ['POST https://vpn.campus.example/', 'SAML login is required via REDIRECT to https://idp.campus.example/idp/profile/SAML2/Redirect/SSO', 'Opening the sign-in page in your default browser']);
+    s.timer = setTimeout(() => {
+      s.st = 'duo';
+      drawCards();
+      vlog(id, 'hpc-cluster', 'warn', 'Campus Cisco: waiting for the Duo push on your phone', ['SAML sign-in finished in the browser for me@campus.example', 'Duo: push sent to "Phone" (…4471) · waiting for approval, 60 s'],
+        'Approve the push in the Duo app on your phone.');
+      s.timer = setTimeout(() => {
+        Object.assign(s, { st: 'up', ping: 41, since: hhmm() });
+        Object.assign(TEST['hpc-cluster'], { r: 'ok', how: 'signed in', when: 'today ' + hhmm() });
+        vlog(id, 'hpc-cluster', 'ok', 'Campus Cisco: Duo push approved · tunnel up · 41 ms', ['Duo: push approved', 'Connected as 172.16.200.37, using SSL, with DTLS in progress', 'Configured as 172.16.200.37 · routes 172.16.0.0/12']);
+        drawCards();
+        RC.toast('Campus Cisco is up as me@campus.example');
+      }, 1800);
+    }, 1200);
+  }
+  function cancel(id) {
+    const s = VS[id], v = RC.vpnById(id), as = s.as;
+    clearTimeout(s.timer);
+    Object.assign(s, { st: id === 'campus-cisco' ? 'login' : 'off', as: null });
+    vlog(id, as, 'info', `${v.name}: cancelled by you`, ['stopped before the tunnel was up · nothing changed']);
+    drawCards();
+  }
+  function test(sid) {
+    const u = srv(sid), v = RC.vpnById(u.vpn), r = TEST[sid];
+    r.busy = true;
+    drawCards();
+    setTimeout(() => {
+      r.busy = false;
+      const when = 'today ' + hhmm();
+      if (sid === 'client-db') {
+        Object.assign(r, { r: 'fail', why: 'wrong password', when });
+        vlog(v.id, sid, 'err', `Login test failed: the gateway refused ${u.vpnId}'s password`,
+          ['INFO:   Connected to gateway.', 'ERROR:  Could not authenticate to gateway. Please check the password, client certificate, etc.', `DEBUG:  login failed (-12) · user ${u.vpnId}`],
+          `Use Fix login under Used by › client-db to save the right VPN password for ${u.vpnId}, then Test again.`);
+        RC.toast(`client-db: ${u.vpnId}'s VPN password was refused`, 'warn');
+      } else {
+        Object.assign(r, { r: 'ok', when });
+        vlog(v.id, sid, 'ok', `Login test: \`${u.vpnId}\` works on ${v.name} · test only, the tunnel was not kept`,
+          [`auth-user-pass ${u.vpnId} / ********`, `VERIFY OK: depth=0, CN=${v.gw}`, 'Initialization Sequence Completed', 'test finished · test tunnel closed again']);
+        RC.toast(`${sid}: ${u.vpnId} works`);
+      }
+      drawCards();
+    }, 1100);
+  }
+
+  /* ---------- events ---------- */
+  $('#cards').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const id = b.closest('.vcard').dataset.vpn, s = VS[id];
+    if (b.dataset.test) return test(b.dataset.test);
+    if (b.dataset.as) return connect(id, b.dataset.as);
+    const act = b.dataset.act;
+    if (act === 'disconnect') { if (id === 'corp-ovpn' && s.as === 'aws-prod') { s.panel = 'confirm'; drawCards(); } else disconnect(id); }
+    else if (act === 'do-disconnect') disconnect(id);
+    else if (act === 'close') { s.panel = null; drawCards(); }
+    else if (act === 'connect') { const us = users(id); if (us.length > 1) { s.panel = 'choose'; drawCards(); } else connect(id, us[0].id); }
+    else if (act === 'signin') signin(id);
+    else if (act === 'cancel') cancel(id);
+  });
+  const press = (e, sel) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches(sel)) { e.preventDefault(); e.target.click(); } };
+  $('#filters').addEventListener('click', e => {
+    const s = e.target.closest('[data-lv]');
+    if (s) { F.lv = s.dataset.lv; draw(); $(`[data-lv="${F.lv}"]`).focus({ preventScroll: true }); return; }
+    const c = e.target.closest('[data-src]');
+    if (c) { const k = c.dataset.src; if (F.src.has(k)) F.src.delete(k); else F.src.add(k); draw(); $(`[data-src="${k}"]`).focus({ preventScroll: true }); }
+  });
+  $('#filters').addEventListener('keydown', e => press(e, '[data-lv], [data-src]'));
+  $('#srvSel').innerHTML = '<option value="">All servers</option>' + RC.SERVERS.map(s => `<option value="${s.id}">${s.id}</option>`).join('');
+  $('#srvSel').addEventListener('change', e => { F.srv = e.target.value; draw(); });
+  $('#rangeSel').addEventListener('change', e => { F.range = e.target.value; draw(); });
+  $('#q').addEventListener('input', e => { F.q = e.target.value; draw(); });
+  $('#llist').addEventListener('click', e => {
+    if (e.target.closest('[data-act="reset"]')) {
+      Object.assign(F, { lv: 'all', srv: '', range: '10080', q: '' });
+      F.src.clear();
+      $('#srvSel').value = ''; $('#rangeSel').value = '10080'; $('#q').value = '';
+      return draw();
+    }
+    const r = e.target.closest('.lrow');
+    if (!r || getSelection().toString()) return;
+    const id = +r.dataset.id;
+    if (open.has(id)) open.delete(id); else open.add(id);
+    drawList();
+    if (!e.detail) $(`.lrow[data-id="${id}"]`).focus({ preventScroll: true });
+  });
+  $('#llist').addEventListener('keydown', e => press(e, '.lrow'));
+  const lines = () => shown().map(e => `${DATE[e.d]} ${e.t}  ${LV[e.lv][1].toUpperCase().padEnd(7)}  ${SRC[e.src][1].padEnd(5)}  ${e.srv.padEnd(11)}  ${osText(plain(e))}\n` +
+    e.raw.map(l => '      ' + osText(l)).join('\n')).join('\n');
+  $('#copyBtn').addEventListener('click', () => {
+    const n = shown().length;
+    if (!n) return RC.toast('Nothing to copy: no entries match the filters', 'warn');
+    try { navigator.clipboard.writeText(lines()).catch(() => {}); } catch { /* the mock-up may not reach the clipboard */ }
+    RC.toast(`Copied ${n} ${n === 1 ? 'entry' : 'entries'} with their raw lines`);
+  });
+  $('#exportBtn').addEventListener('click', () => {
+    const n = shown().length;
+    if (!n) return RC.toast('Nothing to export: no entries match the filters', 'warn');
+    RC.toast(`Saved ${n} ${n === 1 ? 'entry' : 'entries'} to remote-connect-log-2026-12-17.txt in Downloads`);
+  });
+
+  /* Add VPN: one small menu; logins are added per server, not per profile */
+  const menu = $('#addMenu'), addBtn = $('#addVpn');
+  menu.innerHTML = [['ovpn', 'OpenVPN', 'Import a .ovpn file'], ['cisco', 'Cisco AnyConnect', 'Gateway address · SAML or password'], ['forti', 'Fortinet SSL VPN', 'Gateway and port · FortiToken if used']]
+    .map(([t, n, h]) => `<button role="menuitem" data-type="${t}" class="c-${t}"><span class="vlogo">${icon('shield')}</span><span>${n}<small>${h}</small></span></button>`).join('') +
+    '<div class="hint">A profile holds no login: each server that uses it adds its own VPN ID and password.</div>';
+  const showMenu = on => { menu.hidden = !on; addBtn.setAttribute('aria-expanded', String(on)); if (on) menu.querySelector('button').focus(); };
+  addBtn.addEventListener('click', e => { e.stopPropagation(); showMenu(menu.hidden); });
+  document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) showMenu(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { showMenu(false); addBtn.focus(); } });
+  menu.addEventListener('click', e => {
+    const b = e.target.closest('button[data-type]');
+    if (!b) return;
+    showMenu(false);
+    RC.toast({ ovpn: 'Choose the .ovpn file to import', cisco: 'New Cisco AnyConnect profile: enter its gateway', forti: 'New Fortinet profile: enter its gateway and port' }[b.dataset.type], 'info');
+  });
+
+  addEventListener('hashchange', () => applyState(RC.state()));
+  document.addEventListener('rc:render', () => { drawCards(); drawList(); });   // platform switch changes paths and tool names
+  drawCards();
+  applyState(RC.state());
+});
+})();
+</script>
+</body>
+</html>

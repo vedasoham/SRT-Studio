@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-os="ubuntu">
+<head>
+<meta charset="utf-8">
+<title>09 · Tunnel Map — Remote Connect templates</title>
+<meta name="claude:search" content="A VPN-focused mock-up showing tunnel cards for direct lab, OpenVPN, Cisco AnyConnect and Fortinet with sign-in steps, a route map from this PC to servers, a server table and a terminal. One of ten layout ideas for a light SSH and SFTP tool, shown in light or dark on Ubuntu or Windows.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="assets/base.css">
+<script src="assets/mock.js" defer></script>
+<style>
+  :root { --accent: #4F46E5; --accent-2: #06B6D4; }
+  .body { flex: 1; display: grid; grid-template-columns: 360px 1fr; min-height: 0; }
+  .tunnels { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px; background: var(--surface); border-right: 1px solid var(--border); overflow: hidden; }
+  .tunnels .label { padding-left: 2px; }
+  .tcard { padding: 12px; border-radius: 12px; border: 1px solid var(--border);
+    background: linear-gradient(135deg, color-mix(in oklab, var(--c) 9%, var(--surface)), var(--surface) 60%); }
+  .tcard.sel { border: 2px solid var(--c); padding: 11px; box-shadow: 0 6px 18px color-mix(in oklab, var(--c) 18%, transparent); }
+  .th { display: flex; align-items: center; gap: 10px; }
+  .th .meta { display: flex; flex-direction: column; flex: 1; line-height: 1.3; min-width: 0; }
+  .th .nm { font-weight: 700; }
+  .th .st { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+  .kv { display: grid; grid-template-columns: 74px 1fr; gap: 3px 10px; margin: 10px 0 0; font-size: 12px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; }
+  .small { margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+  .act { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .act .note { font-size: 11.5px; color: var(--muted); }
+  .cbtn { background: var(--c); border-color: transparent; color: #fff; }
+  .otp { display: flex; align-items: center; gap: 5px; margin-top: 10px; }
+  .otp .lbl { font-size: 11.5px; color: var(--muted); margin-right: 4px; }
+  .otp .box { display: grid; place-items: center; width: 24px; height: 30px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface);
+    font: 700 14px var(--mono); }
+  .otp .box.cur { border: 2px solid var(--c); }
+  .otp .btn { margin-left: auto; }
+  .main { display: flex; flex-direction: column; gap: 10px; padding: 10px; min-width: 0; min-height: 0; }
+  .map svg.route { display: block; width: 100%; height: auto; padding: 6px 10px 8px; }
+  .map text { font-family: var(--font); }
+  .srvs .ftable td { padding: 8px 12px; }
+  .srvs .ftable th { padding: 6px 12px; }
+  .srvs .host { font: 12px var(--mono); color: var(--muted); }
+  .srvs td.acts { text-align: right; }
+  .srvs td.acts .btn { margin-left: 4px; }
+  .termp { flex: 1; }
+</style>
+</head>
+<body data-template="09">
+<div class="stage"><div class="window">
+  <header class="titlebar">
+    <div class="tb-start">
+      <span class="seg"><span class="on"><i data-icon="shield"></i>Tunnels</span><span><i data-icon="server"></i>Servers</span><span><i data-icon="terminal"></i>Sessions</span></span>
+    </div>
+    <div class="tb-title">Remote Connect</div>
+    <div class="tb-end">
+      <span class="btn soft sm"><i data-icon="plus"></i>Import VPN</span>
+      <span class="iconbtn"><i data-icon="sliders"></i></span>
+    </div>
+    <div class="winctl"></div>
+  </header>
+
+  <div class="body">
+    <aside class="tunnels">
+      <div class="label">Ways in<span class="end">1 direct · 3 VPNs</span></div>
+
+      <div class="tcard c-lab">
+        <div class="th"><span class="vpn-logo"><i data-icon="home"></i></span>
+          <span class="meta"><span class="nm">Lab network</span><span class="st">Direct · no VPN needed</span></span><span class="badge lab">3 servers</span></div>
+      </div>
+
+      <div class="tcard c-ovpn sel">
+        <div class="th"><span class="vpn-logo"><i data-icon="shield"></i></span>
+          <span class="meta"><span class="nm">Corp OpenVPN</span><span class="st up">Connected · 28 ms</span></span><span class="switch on"></span></div>
+        <dl class="kv">
+          <dt>Type</dt><dd>OpenVPN · UDP 1194</dd>
+          <dt>Runs with</dt><dd data-os-text="NetworkManager + openvpn|OpenVPN client service"></dd>
+          <dt>Sign-in</dt><dd>Certificate + saved password</dd>
+          <dt>Routes</dt><dd>10.0.0.0/16 only (split tunnel)</dd>
+          <dt>Traffic</dt><dd>↓ 1.2 GB · ↑ 410 MB · 2 h 14 min</dd>
+        </dl>
+      </div>
+
+      <div class="tcard c-cisco">
+        <div class="th"><span class="vpn-logo"><i data-icon="shield"></i></span>
+          <span class="meta"><span class="nm">Campus Cisco</span><span class="st login">Sign-in needed</span></span><span class="badge cisco">1 server</span></div>
+        <div class="small" data-os-text="Cisco AnyConnect · NetworkManager + openconnect|Cisco AnyConnect · openconnect"></div>
+        <div class="act"><span class="btn sm cbtn"><i data-icon="globe"></i>Sign in with browser</span><span class="note">SAML, then Duo push</span></div>
+      </div>
+
+      <div class="tcard c-forti">
+        <div class="th"><span class="vpn-logo"><i data-icon="shield"></i></span>
+          <span class="meta"><span class="nm">Client Fortinet</span><span class="st">Off</span></span><span class="switch"></span></div>
+        <div class="small" data-os-text="Fortinet SSL VPN · NetworkManager + openfortivpn|Fortinet SSL VPN · openfortivpn"></div>
+        <div class="otp"><span class="lbl">FortiToken</span><span class="box">4</span><span class="box">8</span><span class="box">1</span><span class="box cur"></span><span class="box"></span><span class="box"></span><span class="btn sm cbtn">Connect</span></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="panel map">
+        <div class="panel-h"><i data-icon="activity"></i> Route <span class="sub">Corp OpenVPN · split tunnel</span><span class="end"><span class="badge ok">Healthy</span></span></div>
+        <svg class="route" viewBox="0 0 1000 196" aria-label="Route from this computer through Corp OpenVPN to its servers">
+          <!-- this PC -->
+          <rect x="20" y="58" width="176" height="64" rx="12" style="fill:var(--surface-2);stroke:var(--border)"/>
+          <text x="108" y="86" text-anchor="middle" style="fill:var(--text);font-weight:700;font-size:14px">This PC</text>
+          <text x="108" y="105" text-anchor="middle" style="fill:var(--muted);font-size:11.5px" data-os-text="192.168.1.50 · Ubuntu|192.168.1.50 · Windows"></text>
+          <!-- lab stays direct -->
+          <path d="M108 122 V150" style="stroke:var(--c-lab);stroke-width:2"/>
+          <rect x="30" y="150" width="156" height="28" rx="14" style="fill:color-mix(in oklab, var(--c-lab) 16%, var(--surface));stroke:var(--c-lab)"/>
+          <text x="108" y="168" text-anchor="middle" style="fill:var(--text);font-size:11.5px;font-weight:600">Lab traffic stays direct</text>
+          <!-- tunnel -->
+          <path d="M200 90 H376" style="stroke:color-mix(in oklab, var(--c-ovpn) 22%, transparent);stroke-width:26;stroke-linecap:round"/>
+          <path d="M200 90 H376" style="stroke:var(--c-ovpn);stroke-width:2.5;stroke-dasharray:7 6"/>
+          <text x="288" y="62" text-anchor="middle" style="fill:var(--muted);font-size:11.5px">encrypted · UDP 1194</text>
+          <text x="288" y="126" text-anchor="middle" style="fill:var(--c-ovpn);font-size:13px;font-weight:700">28 ms</text>
+          <!-- gateway -->
+          <rect x="380" y="50" width="206" height="80" rx="12" style="fill:color-mix(in oklab, var(--c-ovpn) 12%, var(--surface));stroke:var(--c-ovpn);stroke-width:1.5"/>
+          <text x="483" y="78" text-anchor="middle" style="fill:var(--text);font-weight:700;font-size:14px">Corp OpenVPN</text>
+          <text x="483" y="97" text-anchor="middle" style="fill:var(--muted);font-size:11.5px;font-family:var(--mono)">vpn.corp.example</text>
+          <text x="483" y="115" text-anchor="middle" style="fill:var(--muted);font-size:11.5px">routes 10.0.0.0/16</text>
+          <!-- links to servers -->
+          <path d="M586 90 C 660 90, 660 42, 730 42" style="fill:none;stroke:var(--ok);stroke-width:2.5"/>
+          <path d="M586 90 C 660 90, 660 142, 730 142" style="fill:none;stroke:var(--faint);stroke-width:2;stroke-dasharray:5 5"/>
+          <!-- servers -->
+          <rect x="730" y="16" width="250" height="52" rx="12" style="fill:var(--surface);stroke:color-mix(in oklab, var(--ok) 55%, var(--border));stroke-width:1.5"/>
+          <circle cx="752" cy="42" r="5" style="fill:var(--ok)"/>
+          <text x="768" y="38" style="fill:var(--text);font-weight:700;font-size:13.5px">aws-prod</text>
+          <text x="768" y="56" style="fill:var(--muted);font-size:11.5px">10.0.15.42 · 31 ms · session open</text>
+          <rect x="730" y="116" width="250" height="52" rx="12" style="fill:var(--surface);stroke:var(--border)"/>
+          <circle cx="752" cy="142" r="5" style="fill:var(--faint)"/>
+          <text x="768" y="138" style="fill:var(--text);font-weight:700;font-size:13.5px">staging-api</text>
+          <text x="768" y="156" style="fill:var(--muted);font-size:11.5px">10.0.22.8 · not answering on :22</text>
+        </svg>
+      </section>
+
+      <section class="panel srvs">
+        <div class="panel-h"><i data-icon="server"></i> Servers behind Corp OpenVPN<span class="end"><span class="btn sm"><i data-icon="plus"></i>Add server</span></span></div>
+        <table class="ftable">
+          <thead><tr><th>Name</th><th>Address</th><th>Status</th><th>Last login</th><th></th></tr></thead>
+          <tbody>
+            <tr class="sel"><td><span class="fname"><span class="dot on"></span><b>aws-prod</b></span></td><td class="host">deploy@10.0.15.42:22</td><td>Online · 31 ms</td><td class="date">today 18:12</td>
+              <td class="acts"><span class="btn sm soft"><i data-icon="terminal"></i>Terminal</span><span class="btn sm"><i data-icon="folder"></i>Files</span></td></tr>
+            <tr><td><span class="fname"><span class="dot off"></span><b>staging-api</b></span></td><td class="host">deploy@10.0.22.8:22</td><td style="color:var(--warn)">Not answering</td><td class="date">2 days ago</td>
+              <td class="acts"><span class="btn sm"><i data-icon="refresh"></i>Retry</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="panel termp term-dark">
+        <div class="panel-h"><i data-icon="terminal"></i> aws-prod <span class="sub">deploy@10.0.15.42 · through Corp OpenVPN</span>
+          <span class="end"><span class="iconbtn sm"><i data-icon="folder"></i></span><span class="iconbtn sm"><i data-icon="maximize"></i></span></span></div>
+        <div data-render="terminal" data-host="aws-prod"></div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="statusbar">
+    <span class="item"><span class="dot on"></span><b>Corp OpenVPN</b> · 28 ms</span>
+    <span class="sep"></span>
+    <span class="item"><i data-icon="shield"></i>Campus Cisco: sign-in needed</span>
+    <span class="sep"></span>
+    <span class="item"><i data-icon="shield"></i>Client Fortinet: off</span>
+    <span class="end"><span class="item"><i data-icon="key"></i>VPN passwords kept by <span data-os-text="NetworkManager|Windows Credential Manager"></span></span></span>
+  </footer>
+</div></div>
+</body>
+</html>

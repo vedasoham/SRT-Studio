@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-os="ubuntu">
+<head>
+<meta charset="utf-8">
+<title>05 · Focus — Remote Connect templates</title>
+<meta name="claude:search" content="A distraction-free full-window terminal mock-up with a command palette for jumping to servers, quick-action chips and an upload toast. Similar to a Spotlight-style palette over a terminal.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="assets/base.css">
+<script src="assets/mock.js" defer></script>
+<style>
+  :root { --accent: #DB2777; --accent-2: #8B5CF6; }
+  .pill { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px 0 10px; border-radius: 99px;
+    background: var(--surface); border: 1px solid var(--border); }
+  .pill .ms { font-size: 11.5px; color: var(--muted); }
+  .area { flex: 1; position: relative; min-height: 0; display: flex; }
+  .area .term { font-size: 14px; line-height: 1.7; padding: 18px 24px; }
+  .scrim { position: absolute; inset: 0; background: color-mix(in oklab, var(--bg) 55%, transparent); backdrop-filter: blur(1.5px); }
+  .palette { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); width: 620px; border-radius: 16px;
+    background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); overflow: hidden; }
+  .pin { display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 16px; border-bottom: 1px solid var(--border); font-size: 16px; }
+  .pin .ic { width: 20px; height: 20px; color: var(--accent-text); }
+  .pin .caret { width: 2px; height: 22px; background: var(--accent); margin-left: -6px; }
+  .pin .kbd { margin-left: auto; }
+  .pgroup { padding: 10px 16px 4px; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+  .pitem { display: flex; align-items: center; gap: 12px; margin: 0 8px; padding: 7px 10px; border-radius: 10px; }
+  .pitem.on { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  .pitem .srv-ico, .pitem .vpn-logo { width: 30px; height: 30px; }
+  .pico { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; flex: none; color: var(--c, var(--accent));
+    background: color-mix(in oklab, var(--c, var(--accent)) 15%, transparent); }
+  .pitem .meta { display: flex; flex-direction: column; flex: 1; line-height: 1.3; min-width: 0; }
+  .pitem .meta small { color: var(--muted); font-size: 11.5px; }
+  .pitem mark { background: none; color: var(--accent-text); font-weight: 800; }
+  .pitem .kbd { margin-left: auto; }
+  .pfoot { display: flex; gap: 18px; padding: 10px 16px; margin-top: 8px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted); background: var(--surface-2); }
+  .pfoot span { display: flex; align-items: center; gap: 6px; }
+  .toast { position: absolute; right: 20px; bottom: 20px; width: 330px; display: flex; gap: 12px; padding: 14px; border-radius: 14px;
+    background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); }
+  .toast .pico { --c: var(--accent-2); }
+  .toast .meta { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  .toast small { color: var(--muted); }
+  .toast .bar { margin-top: 5px; }
+  .chips { position: absolute; left: 20px; bottom: 20px; display: flex; gap: 8px; }
+  .chips span { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 99px; font-size: 12px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted); }
+</style>
+</head>
+<body data-template="05">
+<div class="stage"><div class="window">
+  <header class="titlebar">
+    <div class="tb-start">
+      <span class="pill"><span class="dot on"></span><b>aws-prod</b><span class="badge ovpn">OpenVPN</span><span class="ms">28 ms</span><i data-icon="chevdown"></i></span>
+    </div>
+    <div class="tb-title"></div>
+    <div class="tb-end">
+      <span class="iconbtn"><i data-icon="folder"></i></span>
+      <span class="iconbtn"><i data-icon="split"></i></span>
+      <span class="iconbtn on"><i data-icon="search"></i></span>
+    </div>
+    <div class="winctl"></div>
+  </header>
+
+  <div class="area">
+    <div data-render="terminal" data-host="aws-prod"></div>
+    <div class="scrim"></div>
+
+    <div class="palette">
+      <div class="pin"><i data-icon="search"></i>gpu<span class="caret"></span><span class="kbd">Esc</span></div>
+      <div class="pgroup">Servers</div>
+      <div class="pitem on c-lab"><span class="srv-ico"><i data-icon="server"></i></span>
+        <span class="meta"><b>lab-<mark>gpu</mark>-01</b><small>me@192.168.1.100 · direct · online</small></span><span class="kbd">Enter</span></div>
+      <div class="pitem c-lab"><span class="srv-ico"><i data-icon="server"></i></span>
+        <span class="meta"><b>lab-<mark>gpu</mark>-02</b><small>me@192.168.1.101 · direct · online</small></span></div>
+      <div class="pgroup">Actions</div>
+      <div class="pitem"><span class="pico"><i data-icon="upload"></i></span><span class="meta"><b>Upload files to lab-<mark>gpu</mark>-01…</b><small>Opens a file picker; uses the shared connection</small></span><span class="kbd">Ctrl+U</span></div>
+      <div class="pitem"><span class="pico"><i data-icon="folder"></i></span><span class="meta"><b>Browse files on lab-<mark>gpu</mark>-01</b><small>Side drawer, follows the terminal folder</small></span><span class="kbd">Ctrl+Enter</span></div>
+      <div class="pitem" style="--c:var(--accent-2)"><span class="pico"><i data-icon="plug"></i></span><span class="meta"><b>Forward port 8888 from lab-<mark>gpu</mark>-01</b><small>Jupyter in your local browser</small></span></div>
+      <div class="pgroup">VPN</div>
+      <div class="pitem c-cisco"><span class="vpn-logo"><i data-icon="shield"></i></span><span class="meta"><b>Connect Campus Cisco</b><small>Cisco AnyConnect · SAML sign-in + Duo push · needed for hpc-cluster</small></span></div>
+      <div class="pfoot"><span><span class="kbd">↑ ↓</span> move</span><span><span class="kbd">Enter</span> open terminal</span><span><span class="kbd">Ctrl+Enter</span> open files</span><span><span class="kbd">Tab</span> more actions</span></div>
+    </div>
+
+    <div class="chips">
+      <span><i data-icon="lock"></i>deploy@10.0.15.42:22</span>
+      <span><i data-icon="link"></i>shared connection</span>
+    </div>
+    <div class="toast">
+      <span class="pico"><i data-icon="upload"></i></span>
+      <span class="meta"><b>Uploading resnet50_v2.pt</b><small>to aws-prod · 18.6 MB/s · 12 s left</small><span class="bar"><i style="width:37%"></i></span></span>
+      <span class="iconbtn sm"><i data-icon="x"></i></span>
+    </div>
+  </div>
+</div></div>
+</body>
+</html>

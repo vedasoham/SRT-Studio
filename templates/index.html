@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-os="ubuntu">
+<head>
+<meta charset="utf-8">
+<title>Remote Connect — GUI templates</title>
+<meta name="claude:search" content="Gallery of desktop GUI mock-ups for a light SSH terminal and SFTP file-transfer tool with VPN routes. Version 2 of the fused template in soft pastel colours: sign up, sign in, password reset and PIN screens, then sessions with a dockable panel and work notes, files with a transfer queue and history, servers with usage charts, add server, VPN logs, keys and settings. Below, the ten original layouts. Light and dark, Ubuntu and Windows.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="fusion/fusion.css">
+<script src="fusion/pages.js" defer></script>
+<script src="assets/mock.js" defer></script>
+<style>
+  body.gallery { overflow: auto; height: auto; min-height: 100%; background: var(--bg); }
+  .g-h { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 20px; padding: 16px 32px;
+    background: color-mix(in oklab, var(--bg) 88%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .g-h h1 { margin: 0; font-size: 20px; }
+  .g-h p { margin: 2px 0 0; color: var(--muted); }
+  .g-h .ctl { margin-left: auto; display: flex; gap: 10px; }
+  .g-h .ctl button { border: 0; background: transparent; font: inherit; font-weight: 600; color: var(--muted); height: 30px; padding: 0 12px;
+    border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .g-h .ctl button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .15); }
+  .g-h .ctl .pvseg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 10px; background: var(--surface-3); }
+  .g-sec { padding: 28px 32px 10px; }
+  .g-sec h2 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 10px; }
+  .g-sec h3 { margin: 18px 0 0; font-size: 14px; color: var(--muted); }
+  .g-sec p { margin: 4px 0 0; color: var(--muted); max-width: 92ch; }
+  .g-new { font-size: 11px; font-weight: 800; color: var(--primary-fg); padding: 3px 9px; border-radius: 99px; background: var(--primary-bg); }
+  .g-pts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 8px 18px; margin: 14px 0 0; padding: 0; list-style: none; }
+  .g-pts li { display: flex; gap: 10px; align-items: flex-start; font-size: 12.5px; color: var(--muted); }
+  .g-pts li b { color: var(--text); }
+  .g-pts .ic { flex: none; width: 26px; height: 26px; padding: 5px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-text); }
+  .g-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(520px, 100%), 1fr)); gap: 22px; padding: 10px 32px 26px; }
+  .g-card { display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; background: var(--surface); border: 1px solid var(--border);
+    color: inherit; box-shadow: 0 8px 24px rgba(60, 50, 110, .07); }
+  .g-card:hover { border-color: var(--a, var(--accent)); box-shadow: 0 10px 30px color-mix(in oklab, var(--a, var(--accent)) 26%, transparent); }
+  .g-card .shot { display: block; }
+  .g-card img { display: block; width: 100%; aspect-ratio: 1440 / 880; object-fit: cover; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+  .g-meta { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: center; padding: 14px 16px 16px; }
+  .g-meta .num { font: 800 13px var(--mono); color: var(--primary-fg); padding: 4px 8px; border-radius: 8px; background: var(--primary-bg); }
+  .g-meta b { font-size: 15px; }
+  .g-meta .sw { display: flex; gap: 4px; }
+  .g-meta .sw i { width: 14px; height: 14px; border-radius: 50%; }
+  .g-meta p { grid-column: 2 / 4; margin: 0; color: var(--muted); }
+  .g-meta .old { color: #fff; }
+  .g-st { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .g-st a { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 99px; font-size: 11.5px; font-weight: 600;
+    color: var(--muted); border: 1px solid var(--border); }
+  .g-st a:hover, .g-st a.on { color: var(--accent-text); background: var(--accent-soft); border-color: transparent; }
+  .g-sizes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 18px; padding: 10px 32px 26px; }
+  .g-size { margin: 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); background: var(--surface); }
+  .g-size img { display: block; width: 100%; height: auto; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+  .g-size figcaption { padding: 10px 14px; font-size: 12.5px; color: var(--muted); }
+  .g-size figcaption b { color: var(--text); }
+  @media (max-width: 760px) {
+    .g-h { flex-wrap: wrap; gap: 12px; padding: 14px 16px; position: static; }
+    .g-h .ctl { margin-left: 0; flex-wrap: wrap; }
+    .g-grid, .g-sizes { padding: 16px; gap: 16px; }
+    .g-sec { padding: 22px 16px 6px; }
+  }
+</style>
+</head>
+<body class="gallery">
+  <header class="g-h">
+    <div>
+      <h1>Remote Connect · GUI templates</h1>
+      <p>Version 2 of the fused template, then the 10 original layouts. Light and dark, Ubuntu and Windows.</p>
+    </div>
+    <div class="ctl">
+      <span class="pvseg"><button data-k="theme" data-v="light">Light</button><button data-k="theme" data-v="dark">Dark</button></span>
+      <span class="pvseg"><button data-k="os" data-v="ubuntu">Ubuntu</button><button data-k="os" data-v="windows">Windows</button></span>
+    </div>
+  </header>
+
+  <section class="g-sec">
+    <h2>Fused template · version 2 <span class="g-new">After your review</span></h2>
+    <p>Classic Stack is still the base, with the session tabs from Browser Tabs, the route from Tunnel Map and the rail and search from Activity Rail.
+      Version 2 follows your review page by page. Open a page and use the chips in its top bar to see its other states; the Screen menu there shows it at other display sizes.</p>
+    <ul class="g-pts" id="pts"></ul>
+    <h3>Start-up: nothing opens without your password and PIN</h3>
+  </section>
+  <main class="g-grid" id="start"></main>
+  <section class="g-sec"><h3>The app</h3></section>
+  <main class="g-grid" id="app"></main>
+
+  <section class="g-sec">
+    <h2>Display sizes</h2>
+    <p>The same pages laid out on a small laptop, a full-HD and a 1440p screen. Panels give the extra room to the terminal, the file lists, the usage chart and the notes.</p>
+  </section>
+  <div class="g-sizes" id="sizes"></div>
+
+  <section class="g-sec">
+    <h2>The 10 original layouts</h2>
+    <p>Each is a separate idea; the fused template takes parts from four of them. These keep their original colours.</p>
+  </section>
+  <main class="g-grid" id="grid"></main>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const root = document.documentElement;
+    const { icon, TEMPLATES } = window.RC;
+    const PAGES = window.RC_PAGES || [];
+    const POINTS = [
+      ['sliders', 'Pastel and calm', 'soft colours in light and dark; compact where it can be, large where it matters'],
+      ['terminal', 'Terminal first', 'one dockable panel for telemetry, info, ports, history and work notes'],
+      ['note', 'Notes per connection', 'size, bold, italic, underline, colour, highlight; every change kept'],
+      ['clock', 'Usage tracking', 'login, use and disconnect by day, week, month and year'],
+      ['shield', 'Optional VPN route', 'each connection keeps its own VPN and SSH login, tested before saving'],
+      ['lock', 'Password and PIN', 'sign-up, email reset link, PIN at every start, a new PIN every 30 days'],
+    ];
+    document.getElementById('pts').innerHTML = POINTS.map(([ic, b, t]) => `<li>${icon(ic)}<span><b>${b}</b>: ${t}</span></li>`).join('');
+
+    const shot = (id, hash, look) => `screenshots/f-${id}${hash ? '--' + hash : ''}-${look}.webp`;
+    const draw = () => {
+      const look = `${root.dataset.os}-${root.dataset.theme}`;
+      const card = (p, i) => `<div class="g-card">
+          <a class="shot" href="fusion/${p.id}.html"><img src="${shot(p.id, '', look)}" alt="${p.name}, ${root.dataset.theme} theme" loading="lazy"></a>
+          <div class="g-meta"><span class="num">${String(i + 1).padStart(2, '0')}</span><b>${p.name}</b><span></span><p>${p.desc}</p>
+            ${p.states.length > 1 ? `<div class="g-st">${p.states.map(s => `<a href="fusion/${p.id}.html${s.hash ? '#' + s.hash : ''}" data-id="${p.id}" data-hash="${s.hash}"${s.hash ? '' : ' class="on"'}>${s.name}</a>`).join('')}</div>` : ''}
+          </div></div>`;
+      document.getElementById('start').innerHTML = PAGES.map((p, i) => p.group === 'start' ? card(p, i) : '').join('');
+      document.getElementById('app').innerHTML = PAGES.map((p, i) => p.group === 'app' ? card(p, i) : '').join('');
+      const SIZES = [['sessions', '1280x720'], ['sessions', '1920x1080'], ['sessions', '2560x1440'], ['files', '1280x720'], ['files', '1920x1080'],
+        ['servers', '1280x720'], ['servers', '1920x1080'], ['settings', '2560x1440']];
+      const name = id => (PAGES.find(p => p.id === id) || { name: id }).name;
+      document.getElementById('sizes').innerHTML = SIZES.map(([id, s]) => `<figure class="g-size">
+          <a href="fusion/${id}.html"><img src="screenshots/f-${id}@${s}-ubuntu-light.webp" alt="${name(id)} at ${s.replace('x', ' × ')}" loading="lazy"></a>
+          <figcaption><b>${name(id)}</b> · ${s.replace('x', ' × ')} · Ubuntu light</figcaption></figure>`).join('') +
+        `<figure class="g-size"><a href="fusion/sessions.html#right-notes"><img src="screenshots/f-sessions@1366x768-windows-dark.webp" alt="Sessions at 1366 × 768, Windows, dark, panel on the right" loading="lazy"></a>
+          <figcaption><b>Sessions</b> · 1366 × 768 · Windows dark · panel docked right with notes</figcaption></figure>`;
+      document.getElementById('grid').innerHTML = TEMPLATES.map(t => {
+        const id = t.file.slice(0, 2);
+        return `<a class="g-card" href="${t.file}" style="--a:${t.accent};--b:${t.accent2}">
+          <img src="screenshots/${id}-${root.dataset.os}-${root.dataset.theme}.png" alt="${t.name}, ${root.dataset.theme} theme" loading="lazy">
+          <div class="g-meta"><span class="num old" style="background:linear-gradient(135deg, ${t.accent}, ${t.accent2})">${id}</span><b>${t.name}</b><span class="sw"><i style="background:${t.accent}"></i><i style="background:${t.accent2}"></i></span><p>${t.desc}</p></div>
+        </a>`;
+      }).join('');
+      document.querySelectorAll('.ctl button').forEach(b => b.classList.toggle('on', root.dataset[b.dataset.k] === b.dataset.v));
+    };
+    // hovering a state chip shows that state in the card's picture
+    document.addEventListener('mouseover', e => {
+      const a = e.target.closest('.g-st a');
+      if (!a) return;
+      const card = a.closest('.g-card');
+      card.querySelector('img').src = shot(a.dataset.id, a.dataset.hash, `${root.dataset.os}-${root.dataset.theme}`);
+      card.querySelectorAll('.g-st a').forEach(x => x.classList.toggle('on', x === a));
+    });
+    document.querySelectorAll('.ctl button').forEach(b => b.addEventListener('click', () => {
+      root.dataset[b.dataset.k] = b.dataset.v;
+      try { localStorage.setItem('rc-' + b.dataset.k, b.dataset.v); } catch (e) { /* file:// may refuse */ }
+      draw();
+    }));
+    draw();
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-os="ubuntu">
+<head>
+<meta charset="utf-8">
+<title>PIN — Remote Connect</title>
+<meta name="claude:search" content="Lock screen of the Remote Connect mock-up, asked every time the app starts and after an idle lock: nothing opens without the 6-digit PIN. Six PIN boxes fill from the keyboard or an on-screen keypad, with show/hide and Unlock (demo PIN 246810). States: enter PIN, wrong PIN with the tries left, and locked after 5 wrong PINs, when the password is required.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>document.documentElement.dataset.pinState = decodeURIComponent(location.hash.slice(1));</script>
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="fusion.css">
+<script src="pages.js" defer></script>
+<script src="../assets/mock.js" defer></script>
+<script src="pin.js" defer></script>
+<script src="shell.js" defer></script>
+<style>
+/* ---------- PIN pages: the right half is a size container, so height counts as well as width ---------- */
+
+/* digit boxes (same look in pin-new.html): masked digits are drawn as dots */
+.digits { gap: var(--dg-gap, 10px); }
+.digits > input { --dot: calc(var(--dg-w, 46px) * .125); width: var(--dg-w, 46px); height: var(--dg-h, 54px); font-size: var(--dg-f, 22px);
+  caret-color: var(--accent); transition: border-color .15s, box-shadow .15s, background-color .15s; }
+.digits > input::selection { background: transparent; }
+.digits > input.filled, .digits.bad > input, .digits.good > input { caret-color: transparent; }
+.digits.masked > input.filled { color: transparent; caret-color: transparent;
+  background-image: radial-gradient(circle, var(--dot-c, var(--text)) 0 var(--dot), transparent calc(var(--dot) + 1px)); }
+.digits.bad { --dot-c: var(--err); }
+.digits.good { --dot-c: var(--ok); }
+.digits.good > input { background-color: var(--ok-soft); }
+.digits.bad > input:focus { border-color: var(--err); box-shadow: 0 0 0 3px color-mix(in oklab, var(--err) 18%, transparent); }
+.digits.good > input:focus { border-color: var(--ok); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ok) 18%, transparent); }
+.digits.busy > input { cursor: progress; }
+.digits.busy:not(.good):not(.bad) > input.filled { animation: pin-wait 1s ease-in-out infinite; }
+.digits.shake { animation: pin-shake .4s ease-in-out; }
+@keyframes pin-shake { 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+@keyframes pin-wait { 50% { opacity: .5; } }
+@keyframes pin-spin { to { transform: rotate(360deg); } }
+.ic.spin { animation: pin-spin 1s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .digits.shake, .digits.busy > input.filled, .ic.spin { animation: none; } }
+.digits > input::-ms-reveal { display: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- the lock card ---------- */
+html[data-pin-state="locked"] #lockCard, html[data-pin-state="locked"] #forgot,
+html:not([data-pin-state="locked"]) #lockedCard { display: none; }
+.lock { --dg-w: 50px; --dg-h: 58px; --dg-f: 24px; --dg-gap: 10px; --key-h: 48px; --key-f: 20px; --key-gap: 10px; --face: 60px;
+  --row: calc(6 * var(--dg-w) + 5 * var(--dg-gap));
+  width: min(calc(var(--row) + 80px), 100%); padding: 30px 40px 24px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.face { position: relative; flex: none; display: grid; place-items: center; width: var(--face); height: var(--face); border-radius: 50%;
+  font-weight: 800; font-size: calc(var(--face) * .4); line-height: 1; color: var(--accent-text);
+  background: linear-gradient(135deg, var(--blob-1), var(--blob-3)); border: 1px solid var(--border);
+  box-shadow: 0 0 0 calc(var(--face) * .1) color-mix(in oklab, var(--accent) 9%, transparent); }
+.face .lk { position: absolute; right: -5px; bottom: -5px; display: grid; place-items: center; width: calc(var(--face) * .42); height: calc(var(--face) * .42);
+  border-radius: 50%; background: var(--surface); border: 1px solid var(--border); color: var(--accent-text); }
+.face .lk .ic { width: 56%; height: 56%; stroke-width: 2.2; }
+.face .lk.ok { color: var(--ok); background: color-mix(in oklab, var(--ok) 14%, var(--surface)); border-color: color-mix(in oklab, var(--ok) 32%, var(--surface)); }
+.face .lk.bad { color: var(--err); background: color-mix(in oklab, var(--err) 14%, var(--surface)); border-color: color-mix(in oklab, var(--err) 32%, var(--surface)); }
+.lock h1 { margin: 16px 0 4px; }
+.acct { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; margin: 0; font-size: 13px; color: var(--muted); }
+.signed { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 99px; font-size: 11.5px; font-weight: 700;
+  color: var(--ok); background: var(--ok-soft); white-space: nowrap; }
+.signed .ic { width: 12px; height: 12px; stroke-width: 2.6; }
+.pinform { width: var(--row); max-width: 100%; display: flex; flex-direction: column; margin-top: 22px; }
+.pinmsg { min-height: 2.9em; margin: 11px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); text-wrap: balance; }
+.pinmsg .ic { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; }
+.pinmsg.err { color: var(--err); font-weight: 600; }
+.pinmsg.warn { color: var(--warn); font-weight: 600; }
+.pinmsg.ok { color: var(--ok); font-weight: 600; }
+.keypad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--key-gap); margin-top: 8px; }
+.key { display: grid; place-items: center; height: var(--key-h); padding: 0; border-radius: calc(var(--ctl-radius) + 6px); border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text); font: 600 var(--key-f) var(--font); font-variant-numeric: tabular-nums; cursor: pointer;
+  transition: background-color .12s, color .12s, transform .08s; }
+.key:hover { background: var(--surface-3); }
+.key:active, .key.press { background: var(--accent-soft); color: var(--accent-text); transform: scale(.97); }
+.key.fn { background: transparent; border-color: transparent; color: var(--muted); }
+.key.fn:hover { background: var(--surface-2); color: var(--text); }
+.key.fn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); }
+.key .ic { width: calc(var(--key-f) + 2px); height: calc(var(--key-f) + 2px); }
+.pinform .btn.block { margin-top: 16px; height: 44px; }
+.renew { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 14px 0 0; font-size: 12px; color: var(--muted); }
+.renew .ic { width: 14px; height: 14px; }
+.renew b { color: var(--text); font-weight: 700; }
+
+/* locked after 5 wrong PINs */
+.lead2 { margin: 16px 0 0; font-size: 14px; font-weight: 600; }
+.why-box { display: flex; gap: 10px; margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border);
+  text-align: left; font-size: 12.5px; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+.why-box .ic { flex: none; margin-top: 1px; color: var(--err); }
+#lockedCard .btn.block { margin-top: 18px; }
+
+/* below the card: one way to the password, and how the PIN is kept */
+.lockfoot { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; font-size: 12.5px; }
+#forgot::after { content: ""; display: inline-block; width: 3px; height: 3px; margin: 0 12px 3px 14px; border-radius: 50%; background: var(--faint); vertical-align: middle; }
+.linkbtn { display: inline-flex; align-items: center; gap: 5px; padding: 3px 5px; border: 0; border-radius: 6px; background: none; color: var(--accent-text);
+  font: inherit; font-weight: 700; cursor: pointer; }
+.linkbtn:hover { background: var(--accent-soft); }
+.linkbtn .ic { width: 14px; height: 14px; }
+.whypop { position: absolute; z-index: 20; left: 50%; bottom: calc(100% + 10px); width: min(420px, 92cqw); transform: translateX(-50%);
+  padding: 16px 18px; border-radius: 14px; background: var(--surface); border: 1px solid color-mix(in oklab, var(--accent) 28%, var(--border));
+  box-shadow: var(--shadow); text-align: left; font-size: 12.5px; color: var(--text); }
+.whypop[hidden] { display: none; }
+.whypop h2 { margin: 0 0 10px; font-size: 14px; }
+.whypop ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.whypop li { display: flex; gap: 10px; line-height: 1.45; color: var(--muted); }
+.whypop li .ic { flex: none; margin-top: 1px; color: var(--accent-text); }
+
+/* ---------- sizes: small windows get a tighter card, big screens a larger, calmer one ---------- */
+@container authm (max-height: 660px) {
+  .lock { --dg-w: 44px; --dg-h: 50px; --dg-f: 21px; --dg-gap: 9px; --key-h: 40px; --key-f: 18px; --key-gap: 8px; --face: 46px; padding: 22px 34px 18px; }
+  .lock h1 { margin-top: 12px; font-size: 20px; }
+  .pinform { margin-top: 16px; }
+  .pinmsg { margin-top: 8px; }
+  .keypad { margin-top: 4px; }
+  .pinform .btn.block { margin-top: 12px; height: 40px; }
+  .renew { margin-top: 10px; }
+  .lead2 { margin-top: 12px; }
+}
+@container authm (max-height: 540px) {
+  .lock { --dg-h: 44px; --key-h: 32px; --key-gap: 6px; padding: 14px 30px 12px; }
+  .lock .face { display: none; }
+  .lock h1 { margin-top: 0; }
+  .pinform { margin-top: 12px; }
+  .pinform .btn.block { margin-top: 10px; height: 36px; }
+  .renew { margin-top: 8px; }
+}
+@container authm (min-width: 1000px) and (min-height: 860px) {
+  .lock { --dg-w: 58px; --dg-h: 68px; --dg-f: 28px; --dg-gap: 12px; --key-h: 56px; --key-f: 23px; --key-gap: 12px; --face: 72px; padding: 40px 48px 30px; }
+  .lock h1 { margin-top: 20px; font-size: 27px; }
+  .acct { font-size: 14px; }
+  .signed { height: 25px; padding: 0 11px; font-size: 12.5px; }
+  .pinform { margin-top: 28px; }
+  .pinmsg { margin-top: 14px; font-size: 13.5px; }
+  .pinmsg .ic { width: 15px; height: 15px; vertical-align: -2.5px; }
+  .keypad { margin-top: 10px; }
+  .pinform .btn.block { margin-top: 20px; height: 50px; font-size: 15px; }
+  .renew { margin-top: 18px; font-size: 13px; }
+  .lead2 { font-size: 15.5px; }
+  .why-box { font-size: 13.5px; padding: 14px 16px; }
+  #lockedCard .btn.block { height: 50px; font-size: 15px; }
+  .lockfoot { font-size: 13.5px; }
+  .whypop { font-size: 13.5px; width: min(460px, 92cqw); }
+}
+@container authm (min-width: 1400px) and (min-height: 1200px) {
+  .lock { --dg-w: 66px; --dg-h: 78px; --dg-f: 32px; --dg-gap: 14px; --key-h: 66px; --key-f: 26px; --key-gap: 14px; --face: 84px; padding: 50px 56px 38px; }
+  .lock h1 { margin-top: 24px; font-size: 31px; }
+  .acct { font-size: 15px; }
+  .signed { height: 27px; font-size: 13px; }
+  .pinform { margin-top: 32px; }
+  .pinmsg { font-size: 14.5px; }
+  .pinform .btn.block { margin-top: 24px; height: 56px; font-size: 16px; }
+  .renew { font-size: 14px; }
+  .lead2 { font-size: 16.5px; }
+  .why-box { font-size: 14px; }
+  #lockedCard .btn.block { height: 56px; font-size: 16px; }
+  .lockfoot { font-size: 14px; }
+  .whypop { font-size: 14px; width: min(500px, 92cqw); }
+}
+</style>
+</head>
+<body data-page="pin" data-chrome="auth">
+<div class="stage"><div class="window">
+  <div class="body"><div class="auth">
+    <div data-include="auth-brand" data-title="Locked. Only your PIN opens it."></div>
+    <main class="auth-main">
+
+      <!-- enter PIN / wrong PIN -->
+      <section class="auth-card lock" id="lockCard" aria-labelledby="lockTitle">
+        <span class="face" aria-hidden="true">Y<span class="lk"><i data-icon="lock"></i></span></span>
+        <h1 id="lockTitle">Welcome back</h1>
+        <p class="acct"><span>you@example.com</span>
+          <span class="signed" title="Your sign-in on this computer lasts until Sun, Dec 20"><i data-icon="check"></i>Signed in · 3 more days</span></p>
+        <form class="pinform" id="pinForm" autocomplete="off" novalidate>
+          <div class="digits masked" id="pinBoxes" role="group" aria-label="PIN, 6 digits" aria-describedby="pinMsg"></div>
+          <p class="pinmsg" id="pinMsg" aria-live="polite"><i data-icon="lock"></i><span>Enter your 6-digit PIN. Nothing in Remote Connect opens without it.</span></p>
+          <div class="keypad" id="keypad" role="group" aria-label="Keypad">
+            <button type="button" class="key" data-key="1" tabindex="-1">1</button>
+            <button type="button" class="key" data-key="2" tabindex="-1">2</button>
+            <button type="button" class="key" data-key="3" tabindex="-1">3</button>
+            <button type="button" class="key" data-key="4" tabindex="-1">4</button>
+            <button type="button" class="key" data-key="5" tabindex="-1">5</button>
+            <button type="button" class="key" data-key="6" tabindex="-1">6</button>
+            <button type="button" class="key" data-key="7" tabindex="-1">7</button>
+            <button type="button" class="key" data-key="8" tabindex="-1">8</button>
+            <button type="button" class="key" data-key="9" tabindex="-1">9</button>
+            <button type="button" class="key fn" data-key="eye" id="eyeBtn" aria-pressed="false" aria-label="Show PIN" title="Show PIN"><i data-icon="eye"></i></button>
+            <button type="button" class="key" data-key="0" tabindex="-1">0</button>
+            <button type="button" class="key fn" data-key="back" tabindex="-1" aria-label="Delete last digit" title="Delete last digit (Backspace)">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5H19a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H8.5L3 12z M11.5 9.5l5 5 M16.5 9.5l-5 5"/></svg></button>
+          </div>
+          <button type="submit" class="btn primary block" id="unlockBtn"><i data-icon="unlock"></i><span>Unlock</span></button>
+        </form>
+        <p class="renew" title="Your next new PIN is due on Mon, Jan 4"><i data-icon="calendar"></i><span>PIN changes every 30 days · <b>18 days left</b></span></p>
+      </section>
+
+      <!-- locked: 5 wrong PINs -->
+      <section class="auth-card lock" id="lockedCard" aria-labelledby="lockedTitle">
+        <span class="face" aria-hidden="true">Y<span class="lk bad"><i data-icon="lock"></i></span></span>
+        <h1 id="lockedTitle">Too many wrong PINs</h1>
+        <p class="acct"><span>you@example.com</span></p>
+        <p class="lead2">Sign in with your password to continue.</p>
+        <div class="why-box"><i data-icon="shieldx"></i><span>After 5 wrong PINs, you must sign in with your password. Until you do, nothing in Remote Connect opens.</span></div>
+        <a class="btn primary block" id="signinBtn" href="signin.html"><span>Sign in</span><i data-icon="arrowright"></i></a>
+      </section>
+
+      <div class="auth-foot lockfoot">
+        <span id="forgot">Forgot your PIN? <a class="link" href="signin.html">Sign in with your password</a></span>
+        <button type="button" class="linkbtn" id="whyBtn" aria-expanded="false" aria-controls="whyPop"><i data-icon="shieldcheck"></i>How your PIN is protected</button>
+        <div class="whypop" id="whyPop" role="dialog" aria-labelledby="whyTitle" hidden>
+          <h2 id="whyTitle">How your PIN is protected</h2>
+          <ul>
+            <li><i data-icon="shieldcheck"></i><span>Your app password, PIN and security answers are stored only as salted Argon2id hashes. They can't be read back — not even by Remote Connect.</span></li>
+            <li><i data-icon="history"></i><span>To stop repeats, only the hashes of your last 3 PINs are kept.</span></li>
+            <li><i data-icon="lock"></i><span>A 6-digit PIN is short, so guesses are capped. After 5 wrong PINs, you must sign in with your password.</span></li>
+            <li><i data-icon="box"></i><span>The vault file is sealed: if anyone edits it outside the app, Remote Connect notices and refuses to open it.</span></li>
+          </ul>
+        </div>
+      </div>
+    </main>
+  </div></div>
+</div></div>
+</body>
+</html>

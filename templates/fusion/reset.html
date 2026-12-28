@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-os="ubuntu">
+<head>
+<meta charset="utf-8">
+<title>Reset password — Remote Connect</title>
+<meta name="claude:search" content="Mock-up of the private Remote Connect page that the emailed reset link opens. A banner says it came from the email link, works once and shows the minutes left; the new password gets a live strength meter and rules, including not one of your recent passwords. Saved logins and notes stay. Then every sign-in ends and you sign in again; an expired or used link offers a new one.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="fusion.css">
+<script src="pages.js" defer></script>
+<script src="../assets/mock.js" defer></script>
+<script src="auth.js" defer></script>
+<script src="shell.js" defer></script>
+<style>
+  .auth-card .after { margin: 12px 0 0; }
+  .auth-card.center .lead { margin-bottom: 20px; }
+</style>
+</head>
+<body data-page="reset" data-chrome="auth">
+<div class="stage"><div class="window">
+  <div class="body"><div class="auth">
+    <div data-include="auth-brand" data-title="A new password, then you're back in."></div>
+    <main class="auth-main">
+
+      <!-- the private page the email link opens -->
+      <section class="view" data-view="">
+        <form class="auth-card" id="f-reset" novalidate>
+          <div class="banner">
+            <i data-icon="link"></i>
+            <div class="txt"><b>Opened from your email link</b>This private page works once.</div>
+            <span class="timer" id="rs-timer" title="The link expires at 18:57"><i data-icon="clock"></i><span id="rs-left">12:41</span> left</span>
+          </div>
+          <h1 tabindex="-1">Choose a new password</h1>
+          <p class="lead">For <b id="rs-mail">you@example.com</b>. Your saved logins and notes stay. After the change, you sign in again.</p>
+          <div class="field" data-f="pw">
+            <div class="lbl-row"><label class="lbl" for="rs-pw">New password</label><span class="str-l" id="rs-str-l" aria-live="polite"></span></div>
+            <div class="inp-wrap">
+              <input class="inp" id="rs-pw" type="password" name="new-password" autocomplete="new-password" value="Quiet-meadow-81-lantern"
+                aria-describedby="rs-rules rs-pw-e">
+              <button type="button" class="iconbtn sm" id="rs-eye" aria-controls="rs-pw rs-pw2"></button>
+            </div>
+            <div class="strength" id="rs-str" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <ul class="rules" id="rs-rules">
+              <li data-r="len"><span class="rk"></span>At least 12 characters</li>
+              <li data-r="id"><span class="rk"></span>Not your email or username</li>
+              <li data-r="common"><span class="rk"></span>Not a common password</li>
+              <li data-r="recent"><span class="rk"></span>Not one of your recent passwords</li>
+            </ul>
+            <div class="caps" id="rs-caps" hidden><i data-icon="alert"></i>Caps Lock is on</div>
+            <div class="err-msg" id="rs-pw-e" hidden></div>
+          </div>
+          <div class="field" data-f="pw2">
+            <div class="lbl-row"><label class="lbl" for="rs-pw2">Confirm new password</label>
+              <span class="match" id="rs-match" hidden><i data-icon="check"></i>Matches</span></div>
+            <input class="inp" id="rs-pw2" type="password" name="confirm-password" autocomplete="new-password" value="Quiet-meadow-81-lantern"
+              aria-describedby="rs-pw2-e">
+            <div class="err-msg" id="rs-pw2-e" hidden></div>
+          </div>
+          <button class="btn primary block" type="submit">Change password</button>
+        </form>
+        <p class="auth-foot"><a href="signin.html">Back to sign in</a></p>
+      </section>
+
+      <!-- changed: every sign-in ended -->
+      <section class="view" data-view="done" hidden>
+        <div class="auth-card center" role="status">
+          <span class="hero-ic ok"><i data-icon="check"></i></span>
+          <h1 tabindex="-1">Password changed</h1>
+          <p class="lead">You were signed out everywhere; sign in with your new password.</p>
+          <a class="btn primary block" href="signin.html">Sign in<i data-icon="arrowright"></i></a>
+          <p class="hint after">Your PIN, saved logins and notes stay as they were. The PIN is asked after you sign in.</p>
+        </div>
+      </section>
+
+      <!-- the link is too old, or was used already -->
+      <section class="view" data-view="expired" hidden>
+        <div class="auth-card center">
+          <span class="hero-ic warn"><i data-icon="clock"></i></span>
+          <h1 tabindex="-1">This link has expired or was already used</h1>
+          <p class="lead">Reset links work once and expire after 15&nbsp;minutes. Ask for a new one; you answer your 2&nbsp;security questions, or type your recovery code, again.</p>
+          <a class="btn primary block" href="forgot.html"><i data-icon="send"></i>Send a new link</a>
+        </div>
+        <p class="auth-foot"><a href="signin.html">Back to sign in</a></p>
+      </section>
+    </main>
+  </div></div>
+</div></div>
+<script>
+  window.RC_HASH_LIVE = true;   // the states switch in place
+  document.addEventListener('rc:ready', () => {
+    const A = window.RCA, $ = id => document.getElementById(id);
+    const acct = A.account();
+    $('rs-mail').textContent = acct.email;
+
+    const pw = $('rs-pw'), pw2 = $('rs-pw2');
+    A.eye($('rs-eye'), [pw, pw2]);
+    A.caps([pw, pw2], $('rs-caps'));
+    // sample of the last passwords; the app compares the new one with their salted Argon2id hashes
+    const RECENT = ['Lilac-harbor-37-tide', 'Copper-kettle-58-moon', 'Paper-lantern-26-fox'];
+    const pwd = A.pwgroup({ pw, pw2, meter: $('rs-str'), label: $('rs-str-l'), rules: $('rs-rules'), match: $('rs-match'),
+      ctx: () => ({ user: acct.user, email: acct.email, recent: RECENT }) });
+
+    // the link works for 12:41 more; when it runs out, the page says so
+    let timer = null;
+    const startTimer = () => {
+      timer = A.countdown(12 * 60 + 41, l => {
+        $('rs-left').textContent = A.mmss(l);
+        $('rs-timer').classList.toggle('low', l <= 60);
+      }, () => { if (steps.cur === '') steps.go('expired'); });
+    };
+
+    A.form($('f-reset'), {
+      check: st => pwd.check(st),
+      submit: btn => {
+        const done = A.busy(btn, 'Saving…');
+        setTimeout(() => {
+          done();
+          if (timer) timer.stop();
+          steps.go('done');
+        }, 750);
+      },
+    });
+
+    const steps = A.views(['', 'done', 'expired'], (s, prev) => {
+      if (s === '' && !timer) startTimer();
+      A.focusIn(document.querySelector(`.auth-main [data-view="${s}"]`), prev === null);
+    });
+  });
+</script>
+</body>
+</html>

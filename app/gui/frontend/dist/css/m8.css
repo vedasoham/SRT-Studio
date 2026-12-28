@@ -1,0 +1,4 @@
+/* M8: remote display (the card on a server's page and its form) */
+.fw.dp .fw-empty .btn { align-self: flex-start; margin-top: 6px; }
+.fw.dp .fw-row .acts { gap: 6px; }
+.dp-dlg .seg { width: max-content; }

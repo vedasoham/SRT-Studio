@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-os="ubuntu">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SRT Studio - Secure Remote Tunneling</title>
+<link rel="stylesheet" href="vendor/xterm.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/files.css">
+<link rel="stylesheet" href="css/m4.css">
+<link rel="stylesheet" href="css/m5.css">
+<link rel="stylesheet" href="css/m6.css">
+<link rel="stylesheet" href="css/m8.css">
+</head>
+<body>
+
+<!-- Start-up pages (sign up, sign in, PIN, forgot and reset password). Nothing else shows until they are passed. -->
+<div id="gate" class="auth" hidden>
+  <aside class="auth-brand">
+    <div class="logo"><img class="logo-img logo-light" src="img/SRT-light.png" alt=""><img class="logo-img logo-dark" src="img/SRT-dark.png" alt=""><span>SRT Studio<span class="logo-sub">Secure Remote Tunneling</span></span></div>
+    <h2 id="brandTitle">Your servers, behind a lock only you can open.</h2>
+    <svg class="art" viewBox="0 0 420 220" role="img" aria-label="A terminal joined to a server through a locked tunnel">
+      <rect x="12" y="24" width="216" height="150" rx="16" style="fill:var(--surface);stroke:var(--border)"/>
+      <circle cx="32" cy="43" r="4.5" style="fill:var(--c-forti)"/><circle cx="46" cy="43" r="4.5" style="fill:var(--c-ovpn)"/><circle cx="60" cy="43" r="4.5" style="fill:var(--c-lab)"/>
+      <rect x="30" y="64" width="70" height="9" rx="4.5" style="fill:var(--c-lab)"/><rect x="106" y="64" width="92" height="9" rx="4.5" style="fill:var(--surface-3)"/>
+      <rect x="30" y="84" width="124" height="9" rx="4.5" style="fill:var(--surface-3)"/>
+      <rect x="30" y="104" width="54" height="9" rx="4.5" style="fill:var(--c-cisco)"/><rect x="90" y="104" width="80" height="9" rx="4.5" style="fill:var(--surface-3)"/>
+      <rect x="30" y="124" width="98" height="9" rx="4.5" style="fill:var(--accent);opacity:.6"/>
+      <rect x="30" y="144" width="11" height="15" rx="2" style="fill:var(--text);opacity:.5"/>
+      <path d="M228 150 C 262 150, 270 134, 304 134" style="fill:none;stroke:var(--c-ovpn);stroke-width:4;stroke-dasharray:2 9;stroke-linecap:round"/>
+      <g transform="translate(234 16)"><path d="M36 0 l32 13 v23 c0 21-14 36-32 42 c-18-6-32-21-32-42 v-23z" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:3"/>
+        <path d="M22 38 l10 10 18-20" style="fill:none;stroke:var(--accent-text);stroke-width:5;stroke-linecap:round;stroke-linejoin:round"/></g>
+      <g transform="translate(304 116)"><rect width="104" height="36" rx="9" style="fill:var(--surface);stroke:var(--border)"/><rect y="44" width="104" height="36" rx="9" style="fill:var(--surface);stroke:var(--border)"/>
+        <circle cx="18" cy="18" r="4.5" style="fill:var(--c-lab)"/><circle cx="18" cy="62" r="4.5" style="fill:var(--c-lab)"/>
+        <rect x="34" y="14" width="54" height="8" rx="4" style="fill:var(--surface-3)"/><rect x="34" y="58" width="42" height="8" rx="4" style="fill:var(--surface-3)"/></g>
+    </svg>
+    <ul class="pts">
+      <li><span data-icon="lock"></span><span><b id="ptDays">PIN at every start, password every 4 days.</b><br>Without them nothing opens.</span></li>
+      <li><span data-icon="shieldcheck"></span><span><b>Logins sealed in a vault.</b><br>Encrypted with AES-256-GCM. A password reset keeps them.</span></li>
+      <li><span data-icon="mail"></span><span><b>Password reset only through your email.</b><br>After your 2 security questions or your printed code. Each link works once.</span></li>
+    </ul>
+  </aside>
+  <main class="auth-main">
+    <div id="gateCard"></div>
+    <p class="auth-safe" id="gateSafe"><span data-icon="shieldcheck"></span><span>Your app password, PIN and security answers are stored only as salted Argon2id hashes. They can't be read back — not even by SRT Studio.</span></p>
+  </main>
+</div>
+
+<!-- The app, once unlocked. -->
+<div id="app" class="window" hidden>
+  <header class="topbar">
+    <div class="tb-start"><img class="logo-img logo-light" src="img/SRT-light.png" alt=""><img class="logo-img logo-dark" src="img/SRT-dark.png" alt=""><b class="apptitle">SRT Studio</b></div>
+    <button type="button" class="cmdc" id="quickBtn" title="Quick connect" data-key="Ctrl+P">
+      <span data-icon="search"></span><span>Search servers and actions</span><span class="kbd">Ctrl+P</span>
+    </button>
+    <div class="tb-end">
+      <button type="button" class="iconbtn" id="themeBtn" title="Light or dark"><span data-icon="moon"></span></button>
+      <button type="button" class="iconbtn" id="lockBtn" title="Lock now" data-key="Ctrl+Shift+L"><span data-icon="lock"></span></button>
+      <button type="button" class="avatar" id="avatarBtn" title="Account menu" aria-haspopup="menu">Y</button>
+    </div>
+  </header>
+
+  <div class="body">
+    <nav class="rail" aria-label="Pages">
+      <a href="#" data-page="sessions" class="on" title="Terminal sessions"><span data-icon="terminal"></span><span class="lbl">Sessions</span><span class="n" id="railSessions" hidden></span></a>
+      <a href="#" data-page="files" title="Transfer files"><span data-icon="folder"></span><span class="lbl">Files</span><span class="n" id="railFiles" hidden></span></a>
+      <a href="#" data-page="servers" title="Saved servers"><span data-icon="server"></span><span class="lbl">Servers</span></a>
+      <a href="#" data-page="vpn" title="VPN & logs"><span data-icon="shield"></span><span class="lbl">VPN</span><span class="n warn" id="railVpn" hidden></span></a>
+      <a href="#" data-page="keys" title="Keys & passwords"><span data-icon="key"></span><span class="lbl">Keys</span><span class="n warn" id="railKeys" hidden></span></a>
+      <span class="grow"></span>
+      <a href="#" data-page="settings" title="App settings"><span data-icon="sliders"></span><span class="lbl">Settings</span><span class="n warn" id="railSettings" hidden>!</span></a>
+    </nav>
+
+    <!-- Sessions: tabs, the terminal and the dock panel -->
+    <section class="page" id="pg-sessions">
+      <div class="strip" role="tablist" aria-label="Sessions">
+        <div class="ctabs" id="tabs"></div>
+        <button type="button" class="iconbtn sm" id="newTabBtn" title="Open a server" data-key="Ctrl+P"><span data-icon="plus"></span></button>
+      </div>
+      <div class="split" id="split" data-side="bottom">
+        <div class="termzone">
+          <div class="sessbar" id="sessbar" hidden></div>
+          <div class="findbar" id="findbar" hidden>
+            <span data-icon="search"></span>
+            <input class="inp sm" id="findInp" placeholder="Find in this terminal" spellcheck="false" aria-label="Find in this terminal">
+            <span class="hint" id="findCount"></span>
+            <button type="button" class="iconbtn sm" id="findPrev" title="Previous match" data-key="Shift+Enter"><span data-icon="chevup"></span></button>
+            <button type="button" class="iconbtn sm" id="findNext" title="Next match" data-key="Enter"><span data-icon="chevdown"></span></button>
+            <button type="button" class="iconbtn sm" id="findClose" title="Close search" data-key="Esc"><span data-icon="x"></span></button>
+          </div>
+          <div class="panes" id="panes">
+            <div class="empty" id="empty">
+              <span class="empty-ic" data-icon="terminal"></span>
+              <h2>No sessions open</h2>
+              <p>Open a saved server in a new tab. Its VPN starts first when it needs one.</p>
+              <div class="row"><button type="button" class="btn primary" id="emptyOpen"><span data-icon="search"></span>Open a server<span class="kbd">Ctrl+P</span></button></div>
+              <div class="recent" id="recent"></div>
+            </div>
+          </div>
+        </div>
+        <div class="resizer" id="resizer" role="separator" aria-label="Resize the panel" tabindex="0"></div>
+        <aside class="dock" id="dock" aria-label="Session panel">
+          <div class="dock-h">
+            <span class="dock-grip" data-icon="grip" aria-hidden="true" title="Drag to resize"></span>
+            <div class="dock-tabs" role="tablist">
+              <button type="button" data-dt="telemetry" title="Live server usage"><span data-icon="activity"></span><span>Telemetry</span></button>
+              <button type="button" data-dt="info" title="Connection details"><span data-icon="info"></span><span>Info</span></button>
+              <button type="button" data-dt="ports" title="Port forwards"><span data-icon="plug"></span><span>Ports</span></button>
+              <button type="button" data-dt="history" title="Past sessions"><span data-icon="history"></span><span>History</span></button>
+              <button type="button" data-dt="notes" title="Server notes"><span data-icon="note"></span><span>Notes</span></button>
+            </div>
+            <div class="dock-sides" role="group" aria-label="Where the panel sits">
+              <button type="button" class="iconbtn sm" data-side="left" title="Dock left"><span data-icon="dockleft"></span></button>
+              <button type="button" class="iconbtn sm" data-side="bottom" title="Dock bottom"><span data-icon="dockbottom"></span></button>
+              <button type="button" class="iconbtn sm" data-side="right" title="Dock right"><span data-icon="dockright"></span></button>
+              <button type="button" class="iconbtn sm" data-side="top" title="Dock top"><span data-icon="docktop"></span></button>
+              <button type="button" class="iconbtn sm" id="dockHide" title="Hide panel" data-key="Ctrl+J"><span data-icon="x"></span></button>
+            </div>
+          </div>
+          <div class="dock-body" id="dockBody"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="page" id="pg-files" hidden></section>
+    <section class="page" id="pg-servers" hidden></section>
+    <section class="page" id="pg-vpn" hidden></section>
+    <section class="page" id="pg-keys" hidden></section>
+    <section class="page" id="pg-settings" hidden></section>
+  </div>
+
+  <footer class="statusbar soft" id="status">
+    <span class="item" id="stSessions"><span data-icon="terminal"></span><span>No sessions</span></span>
+    <button type="button" class="item stx" id="stXfer" hidden title="Open transfers"></button>
+    <span class="end">
+      <span class="vpns" id="stVPN"></span>
+      <span class="item" id="stSignIn" title="Sign-in time left"><span data-icon="lock"></span><span></span></span>
+    </span>
+  </footer>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div id="layer"></div>
+
+<script src="vendor/xterm.js"></script>
+<script src="vendor/addon-fit.js"></script>
+<script src="vendor/addon-search.js"></script>
+<script src="vendor/addon-unicode11.js"></script>
+<script src="js/core.js"></script>
+<script src="js/gates.js"></script>
+<script src="js/sessions.js"></script>
+<script src="js/dock.js"></script>
+<script src="js/notes.js"></script>
+<script src="js/forwards.js"></script>
+<script src="js/display.js"></script>
+<script src="js/usage.js"></script>
+<script src="js/servers.js"></script>
+<script src="js/addserver.js"></script>
+<script src="js/files.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/keys.js"></script>
+<script src="js/vpnpage.js"></script>
+<script src="js/shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-os="ubuntu">
+<head>
+<meta charset="utf-8">
+<title>Connect via VPN — Remote Connect</title>
+<meta name="claude:search" content="Opening a server behind a Fortinet VPN in a desktop SSH and SFTP tool mock-up. Over the session workspace, a dialog shows the route from this computer through the tunnel to the server and four steps: VPN sign-in with this server's own VPN login from the vault, the FortiToken code in six boxes, the SSH login, then ready. A failed state shows the exact Fortinet error, the raw log and a way to edit the VPN login.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="fusion.css">
+<link rel="stylesheet" href="workspace.css">
+<script>window.RC_HASH_LIVE = true;   /* the dialog switches between its states without a reload */</script>
+<script src="pages.js" defer></script>
+<script src="../assets/mock.js" defer></script>
+<script src="notes.js" defer></script>
+<script src="workspace.js" defer></script>
+<script src="shell.js" defer></script>
+<style>
+  /* ---------- the connect dialog (kept close to version 1) ---------- */
+  .cdlg { left: 50%; top: calc(var(--tb-h) + (100% - var(--tb-h)) / 2); translate: -50% -50%; width: min(780px, calc(100% - 40px));
+    max-height: calc(100% - var(--tb-h) - 28px); animation: cd-pop .18s ease-out; }
+  @keyframes cd-pop { from { opacity: 0; scale: .97; } }
+  .cd-scrim { animation: cd-fade .16s ease-out; }
+  @keyframes cd-fade { from { opacity: 0; } }
+  .cdlg [hidden] { display: none !important; }
+  .cd-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  .cd-h { flex: none; display: flex; align-items: center; gap: 12px; padding: 16px 18px 12px; }
+  .cd-h .vpn-logo { width: 40px; height: 40px; border-radius: 11px; transition: color .2s, background .2s; }
+  .cd-h .vpn-logo .ic { width: 20px; height: 20px; }
+  .cdlg[data-view="failed"] .cd-h .vpn-logo { --c: var(--err); }
+  .cdlg[data-view="done"] .cd-h .vpn-logo { --c: var(--ok); }
+  .cd-h .meta { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
+  .cd-h b { font-size: 16px; }
+  .cd-h small { color: var(--muted); font-size: 12.5px; }
+
+  /* steps: VPN sign-in, FortiToken code, SSH login, Ready */
+  .steps { flex: none; display: flex; align-items: center; gap: 10px; margin: 0; padding: 2px 18px 14px; list-style: none; border-bottom: 1px solid var(--border); }
+  .stp { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .stp .n { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; flex: none; font: 700 11.5px var(--font);
+    background: var(--surface-3); color: var(--muted); transition: background .2s, box-shadow .2s; }
+  .stp .n .ic { width: 12px; height: 12px; stroke-width: 2.8; }
+  .stp small { font-size: 11px; font-weight: 600; }
+  .stp.on { color: var(--text); }
+  .stp.on .n { background: color-mix(in oklab, var(--c-forti) 22%, var(--surface)); color: color-mix(in oklab, var(--c-forti) var(--badge-mix), var(--badge-base));
+    box-shadow: 0 0 0 2px var(--c-forti), 0 0 0 5px color-mix(in oklab, var(--c-forti) 18%, transparent); }
+  .stp.on small { color: var(--muted); }
+  .stp.done { color: var(--text); }
+  .stp.done .n { background: var(--ok-soft); color: var(--ok); }
+  .stp.fail { color: var(--err); }
+  .stp.fail .n { background: var(--err-soft); color: var(--err); }
+  .stp.skip { color: var(--faint); }
+  .stp.skip .n { background: none; box-shadow: inset 0 0 0 1.5px var(--faint); color: var(--faint); }
+  .steps .ln { flex: 1; min-width: 14px; height: 2px; border-radius: 2px; background: var(--surface-3); }
+  .steps .ln.done { background: var(--ok-fill); }
+
+  /* body: the route on the left (as in version 1), the current step on the right */
+  .cd-b { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: 270px minmax(0, 1fr); }
+  .cd-route { border-right: 1px solid var(--border); background: var(--surface-2); padding-top: 4px; }
+  .cd-route .label { padding-top: 12px; }
+  .cd-route .rt .hop small { white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }   /* the VPN ID stays readable and "login ops-me" stays together */
+  .cd-form { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 16px 18px 18px; }
+  .cd-form .q { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.35; }
+  .cd-form .qs { margin: -4px 0 4px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+  .vlog { display: flex; align-items: center; gap: 10px; padding: 9px 10px 9px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); }
+  .vlog > .ic { flex: none; width: 16px; height: 16px; color: var(--muted); }
+  .vlog .vt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
+  .vlog .vt b { font-size: 12.5px; }
+  .vlog .vt small { color: var(--muted); font-size: 11.5px; }
+  .vlog.bad { border-color: color-mix(in oklab, var(--err) 40%, var(--border)); }
+  .vlog.bad > .ic { color: var(--err); }
+  .lrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
+  .lrow label, .lrow .lbl { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .lrow a { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--accent-text); }
+  .lrow a .ic { width: 13px; height: 13px; }
+  .tm { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tm .ic { width: 13px; height: 13px; }
+  .tm.low { color: var(--warn); font-weight: 700; }
+  .cd-form .digits { justify-content: flex-start; gap: 8px; }
+  .cd-form .digits > input { width: 44px; height: 52px; caret-color: transparent; }
+  .cd-form .digits > input:focus, .cd-form .digits > .on { border-color: var(--c-forti); box-shadow: 0 0 0 3px color-mix(in oklab, var(--c-forti) 24%, transparent); }
+  .cd-form .digits > input:disabled { opacity: .7; }
+  .cd-form .digits.bad { animation: cd-shake .3s; }
+  @keyframes cd-shake { 25% { translate: -5px 0; } 75% { translate: 5px 0; } }
+  .cd-msg { display: flex; align-items: flex-start; gap: 7px; min-height: 18px; margin: 0; font-size: 12.5px; font-weight: 600; line-height: 1.45; color: var(--muted); }
+  .cd-msg .ic { flex: none; width: 14px; height: 14px; margin-top: 2px; }
+  .cd-msg.err { color: var(--err); }
+  .cd-msg.ok { color: var(--ok); }
+  .cd-msg .lines { display: grid; gap: 2px; }
+  .cd-msg .lines span { display: flex; gap: 7px; }
+  .cd-msg .lines .wait { color: var(--muted); }
+  .spin { flex: none; width: 12px; height: 12px; margin-top: 3px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: cd-spin .8s linear infinite; }
+  @keyframes cd-spin { to { rotate: 360deg; } }
+  .opt { display: flex; align-items: center; gap: 9px; margin-top: 2px; font-size: 12.5px; cursor: pointer; user-select: none; }
+  .opt .check:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .cd-form .note-err b { display: block; }
+  .nw { white-space: nowrap; }
+  .cd-form .note-err small { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--text); opacity: .8; }
+  .cd-log { margin: 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--term-bg); color: var(--term-fg);
+    font: 11.5px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 150px; overflow: auto; }
+  .cd-log .ll { display: block; padding-left: 18ch; text-indent: -18ch; }
+  .cd-log .d { color: var(--term-dim); }
+  .cd-log .e { color: var(--term-red); font-weight: 700; }
+
+  .cd-f { flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 16px 12px 18px; border-top: 1px solid var(--border); background: var(--surface-2); }
+  .cd-f .hint { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 8px; margin-right: 8px; font-size: 11.5px; line-height: 1.45; }
+  .cd-f .hint .ic { flex: none; width: 14px; height: 14px; margin-top: 1px; color: var(--accent-text); }
+  .cd-f .btn { flex: none; height: 32px; padding: 0 14px; }
+  .cd-f .btn:disabled { opacity: .5; cursor: default; }
+  .fbtn { background: color-mix(in oklab, var(--c-forti) 30%, var(--surface)); border-color: color-mix(in oklab, var(--c-forti) 55%, var(--surface));
+    color: color-mix(in oklab, var(--c-forti) var(--badge-mix), var(--badge-base)); }
+  .fbtn:hover:not(:disabled) { background: color-mix(in oklab, var(--c-forti) 42%, var(--surface)); }
+  .cd-f .btn:not(.fbtn):hover:not(:disabled) { background: var(--surface-3); }
+
+  @container win (max-width: 980px) {
+    .cd-b { grid-template-columns: 230px minmax(0, 1fr); }
+    .stp small { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cdlg, .cd-scrim, .cd-form .digits.bad { animation: none; }
+    .spin { animation-duration: 2.4s; }
+  }
+</style>
+</head>
+<body data-page="connect">
+<div class="stage"><div class="window">
+  <div class="body">
+    <!-- client-db was just opened from Quick connect: its tab is connecting behind the dialog -->
+    <div data-include="workspace" data-host="client-db" data-add="client-db"></div>
+  </div>
+
+  <div class="scrim cd-scrim"></div>
+  <div class="dialog cdlg" role="dialog" aria-modal="true" aria-labelledby="cd-t" aria-describedby="cd-s" data-view="code">
+    <header class="cd-h">
+      <span class="vpn-logo c-forti"><i data-icon="shield"></i></span>
+      <span class="meta"><b id="cd-t">Connecting to client-db</b><small id="cd-s">ops@10.20.1.5:2222 · through Client Fortinet</small></span>
+    </header>
+    <ol class="steps" aria-label="Steps"></ol>
+    <div class="cd-b">
+      <div class="cd-route"><div class="label">Route</div>
+        <div id="cd-rt" data-render="route" data-host="client-db" data-vpn="connecting" data-dot="wait"></div></div>
+      <div class="cd-form" id="cd-form"></div>
+    </div>
+    <footer class="cd-f" id="cd-f"></footer>
+  </div>
+</div></div>
+
+<script>
+/* The dialog for a server behind a VPN. States (#hash): '' = the FortiToken code is needed, 'failed' = the VPN login was rejected.
+   Connect checks the 6 digits, then walks through the steps and hands the session to the workspace (RC_WS). */
+(() => {
+  const ID = 'client-db';
+  const $ = s => document.querySelector(s);
+  const ic = (n, c) => window.RC.icon(n, c);
+  const STEPS = ['VPN sign-in', 'FortiToken code', 'SSH login', 'Ready'];
+  const SR = { done: 'done', on: 'current step', fail: 'failed', skip: 'skipped', '': 'not started' };
+  const VAULT = "Server and VPN passwords have to be sent when you connect, so they can't be hashed. They're encrypted with AES-256-GCM using a key that only your password and PIN can unlock.";
+  const LOG = [   // the same openfortivpn lines as on the VPN & logs page
+    ['18:42:06', '', 'INFO:   Connected to gateway.'],
+    ['18:42:07', 'e', 'ERROR:  Could not authenticate to gateway. Please check the password, client certificate, etc.'],
+    ['18:42:07', '', 'DEBUG:  login failed (-12) · <span class="nw">user ops-me</span> · <span class="nw">realm (none)</span>'],
+    ['18:42:07', '', 'INFO:   Closed connection to gateway.'],
+    ['18:42:07', '', 'INFO:   Logged out.'],
+  ];
+  const V = { view: 'code', left: 0, tick: 0, later: [] };
+  let dlg, form, foot;
+
+  const later = (ms, f) => V.later.push(setTimeout(f, ms));
+  const stopAll = () => { V.later.forEach(clearTimeout); V.later = []; clearInterval(V.tick); V.tick = 0; };
+  const setHash = h => {
+    if (window.RC.state() !== h) history.replaceState(null, '', h ? `#${h}` : location.pathname + location.search);
+    document.querySelectorAll('.pv .pvst a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === `#${h}`));
+  };
+
+  function steps(list) {
+    $('.steps').innerHTML = list.map(([c, small], k) => {
+      const n = c === 'done' ? ic('check') : c === 'fail' ? ic('x') : String(k + 1);
+      const ln = k ? `<li class="ln${list[k - 1][0] === 'done' && c !== 'skip' && c !== 'fail' ? ' done' : ''}" aria-hidden="true"></li>` : '';
+      return `${ln}<li class="stp ${c}"${c === 'on' ? ' aria-current="step"' : ''}><span class="n" aria-hidden="true">${n}</span><span>${STEPS[k]}${small ? ` <small>${small}</small>` : ''}<span class="cd-sr"> · ${SR[c]}</span></span></li>`;
+    }).join('');
+  }
+  function route(vpn, dot) {
+    const r = $('#cd-rt'), v = window.RC.vpnById('client-forti');
+    if (vpn === 'up' && !v.ping) v.ping = 22;
+    r.dataset.vpn = vpn;
+    r.dataset.dot = dot;
+    window.RC_EXTRA.route(r);       // also re-drawn by theme and platform switches, from these data attributes
+  }
+  const view = (name, title) => {
+    V.view = name;
+    dlg.dataset.view = name;
+    $('#cd-t').textContent = title;
+    $('.cd-h .vpn-logo').innerHTML = ic(name === 'failed' ? 'shieldx' : name === 'done' ? 'shieldcheck' : 'shield');
+  };
+  const msg = (cls, html) => { const m = $('#cd-msg'); if (m) { m.className = `cd-msg ${cls}`; m.innerHTML = html; } };
+  const login = (badge, cls = '') => `<div class="vlog ${cls}">${ic('key')}<span class="vt"><b>VPN login for client-db</b>
+      <small><span class="mono">ops-me</span> · password from the vault</small></span>${badge}</div>`;
+  const vaultHint = () => `<span class="hint">${ic('lock')}<span>${VAULT}</span></span>`;
+
+  /* the code is needed: step 1 done, step 2 waits for the 6 digits */
+  function showCode(prefill) {
+    stopAll();
+    view('code', 'Connecting to client-db');
+    steps([['done'], ['on'], [''], ['']]);
+    route('connecting', 'wait');
+    form.innerHTML = `<p class="q">Client Fortinet asks for your FortiToken code.</p>
+      <p class="qs">Open FortiToken Mobile on your phone and type the 6-digit code it shows for <span class="nw">ops-me</span>.</p>
+      ${login(`<span class="badge ok">${ic('check', 'ic-xs')}Accepted</span>`)}
+      <div class="lrow"><label id="otp-l" for="otp-1">FortiToken code</label><span class="tm" id="cd-tm" title="Client Fortinet waits 60 seconds for the code">${ic('clock')}<span></span> left</span></div>
+      <div class="digits" id="otp" role="group" aria-labelledby="otp-l">${[1, 2, 3, 4, 5, 6].map(k =>
+        `<input id="otp-${k}" type="text" inputmode="numeric" autocomplete="${k === 1 ? 'one-time-code' : 'off'}" spellcheck="false" aria-label="Digit ${k} of 6">`).join('')}</div>
+      <p class="cd-msg" id="cd-msg" role="status" aria-live="polite"></p>
+      <div class="opt" id="cd-opt"><span class="check on" role="checkbox" aria-checked="true" tabindex="0" aria-labelledby="cd-opt-l">${ic('check')}</span>
+        <span id="cd-opt-l">Turn Client Fortinet off when I close client-db</span></div>`;
+    foot.innerHTML = `${vaultHint()}<button type="button" class="btn" data-a="cancel">Cancel</button>
+      <button type="button" class="btn fbtn" data-a="connect">${ic('shield')}Connect</button>`;
+    bindDigits();
+    const ins = digits();
+    if (prefill) [...prefill].forEach((d, k) => { ins[k].value = d; });
+    ins[Math.min(prefill ? prefill.length : 0, 5)].focus();
+    timer(prefill ? 52 : 60);
+    window.RC_WS.setState(ID, 'connecting');
+  }
+
+  /* the VPN login was rejected: the exact error, the raw log, and the way to fix the login */
+  function showFailed() {
+    stopAll();
+    view('failed', 'Couldn’t connect to client-db');
+    steps([['fail', 'rejected'], ['skip', 'skipped'], ['skip', 'skipped'], ['skip', 'skipped']]);
+    route('failed', 'off');
+    form.innerHTML = `<div class="note-err" role="alert">${ic('alert')}<span><b>Fortinet: login failed. The VPN ID or password saved for <span class="nw">client-db</span> was rejected.</b>
+        <small>Nothing was sent to client-db: the code and SSH steps were skipped.</small></span></div>
+      ${login(`<a class="btn sm" href="server-new.html#route">${ic('edit')}Edit VPN login</a>`, 'bad')}
+      <div class="lrow"><span class="lbl">${RC.isWin() ? 'openconnect' : 'openfortivpn'} log</span><a href="tunnels.html#errors" title="Every VPN, SSH and file log on the VPN & logs page">All logs${ic('arrowright')}</a></div>
+      <pre class="cd-log" tabindex="0" aria-label="${RC.isWin() ? 'openconnect' : 'openfortivpn'} log">${LOG.map(([t, c, m]) => `<span class="ll"><span class="d">${t}</span>  <span class="${c}">${m}</span></span>`).join('')}</pre>`;
+    foot.innerHTML = `<span class="hint">${ic('info')}<span>Only client-db’s VPN login was used; other servers keep their own.</span></span>
+      <button type="button" class="btn" data-a="close">Close</button>
+      <button type="button" class="btn fbtn" data-a="retry">${ic('refresh')}Try again</button>`;
+    window.RC_WS.setState(ID, 'failed');
+    foot.querySelector('[data-a="retry"]').focus();
+  }
+
+  /* Try again: sign in to the VPN with client-db's own login, then ask for a new code */
+  function showSigning() {
+    stopAll();
+    view('signing', 'Connecting to client-db');
+    steps([['on', 'signing in…'], [''], [''], ['']]);
+    route('connecting', 'wait');
+    form.innerHTML = `<p class="q">Signing in to Client Fortinet…</p>
+      <p class="qs">With client-db’s own VPN login. The FortiToken code is asked next.</p>
+      ${login(`<span class="badge warn"><span class="spin" aria-hidden="true"></span>Sending</span>`)}
+      <p class="cd-msg" id="cd-msg" role="status" aria-live="polite"></p>`;
+    foot.innerHTML = `${vaultHint()}<button type="button" class="btn" data-a="cancel">Cancel</button>
+      <button type="button" class="btn fbtn" data-a="connect" disabled>${ic('shield')}Connect</button>`;
+    foot.querySelector('[data-a="cancel"]').focus();
+    window.RC_WS.setState(ID, 'connecting');
+    setHash('');
+    later(1000, () => showCode(''));
+  }
+
+  /* the code waited too long: Client Fortinet asks again after a new sign-in */
+  function timedOut() {
+    stopAll();
+    view('timeout', 'Connecting to client-db');
+    steps([['done'], ['fail', 'timed out'], ['skip', 'skipped'], ['skip', 'skipped']]);
+    route('off', 'off');           // the gateway dropped the half-open sign-in
+    digits().forEach(i => { i.disabled = true; });
+    $('#cd-tm').innerHTML = `${ic('clock')}<span>0:00</span> left`;
+    msg('err', `${ic('alert')}<span>Client Fortinet stopped waiting for the code after 60 seconds. Try again to get a new prompt.</span>`);
+    const b = foot.querySelector('[data-a="connect"]');
+    b.dataset.a = 'retry';
+    b.innerHTML = `${ic('refresh')}Try again`;
+    b.focus();
+  }
+
+  function timer(sec) {
+    V.left = sec;
+    const draw = () => {
+      const t = $('#cd-tm');
+      if (!t) return;
+      t.querySelector('span').textContent = `${Math.floor(V.left / 60)}:${String(V.left % 60).padStart(2, '0')}`;
+      t.classList.toggle('low', V.left <= 15);
+    };
+    draw();
+    V.tick = setInterval(() => { V.left -= 1; draw(); if (V.left <= 0) timedOut(); }, 1000);
+  }
+
+  /* Connect: all 6 digits, then the tunnel, the SSH login and the session */
+  function connect() {
+    if (V.view !== 'code') return;
+    const ins = digits(), code = ins.map(i => i.value).join('');
+    if (!/^\d{6}$/.test(code)) {
+      const box = $('#otp'), miss = ins.filter(i => !i.value).length;
+      box.classList.remove('bad'); void box.offsetWidth; box.classList.add('bad');
+      msg('err', `${ic('alert')}<span>Type all 6 digits of the code${miss && miss < 6 ? ` (${miss} missing)` : ''}.</span>`);
+      (ins.find(i => !i.value) || ins[0]).focus();
+      return;
+    }
+    stopAll();
+    view('busy', 'Connecting to client-db');
+    ins.forEach(i => { i.disabled = true; });
+    $('#otp').classList.add('good');
+    const b = foot.querySelector('[data-a="connect"]');
+    b.disabled = true;
+    b.innerHTML = `<span class="spin" aria-hidden="true"></span>Connecting…`;
+    $('#cd-tm').hidden = true;
+    msg('', `<span class="spin" aria-hidden="true"></span><span>Checking the code with Client Fortinet…</span>`);
+    later(800, () => {
+      steps([['done'], ['done'], ['on'], ['']]);
+      route('up', 'wait');
+      msg('ok', `${ic('check')}<span class="lines"><span>Code accepted · Client Fortinet is up · 22 ms</span>
+        <span class="wait">SSH login as ops@10.20.1.5:2222 · checking the host key…</span></span>`);
+    });
+    later(1700, () => {
+      steps([['done'], ['done'], ['done'], ['done']]);
+      route('up', 'on');
+      view('done', 'Connected to client-db');
+      b.innerHTML = `${ic('check')}Connected`;
+      msg('ok', `${ic('check')}<span class="lines"><span>Code accepted · Client Fortinet is up · 22 ms</span>
+        <span>Host key verified · signed in as ops</span></span>`);
+    });
+    later(2300, () => {
+      closeDialog();
+      window.RC_WS.setState(ID, 'live');
+      window.RC.toast('Connected to client-db through Client Fortinet');
+      const t = document.querySelector('.tgroup[data-host="client-db"] .tp.main .term');
+      if (t) t.focus({ preventScroll: true });
+    });
+  }
+
+  function cancel() {
+    const was = V.view;
+    stopAll();
+    closeDialog();
+    window.RC_WS.close(ID, { quiet: true });
+    window.RC.toast(was === 'failed' ? 'Closed client-db. Open it again from Quick connect (Ctrl+P).'
+      : was === 'busy' || was === 'done' ? 'Cancelled. client-db is closed and Client Fortinet is off again.'
+      : 'Cancelled. Client Fortinet is off again and nothing was sent to client-db.', 'info');
+  }
+
+  function closeDialog() {
+    document.querySelectorAll('.cd-scrim, .cdlg').forEach(e => e.remove());
+    dlg = null;
+  }
+
+  /* the 6 boxes: typing moves on, Backspace moves back, pasting fills them, Enter connects */
+  const digits = () => [...document.querySelectorAll('#otp input')];
+  function bindDigits() {
+    const box = $('#otp'), ins = digits();
+    const fill = (from, str) => {
+      [...str].slice(0, 6 - from).forEach((d, k) => { ins[from + k].value = d; });
+      ins[Math.min(5, from + str.length)].focus();
+    };
+    const clear = () => { box.classList.remove('bad'); if ($('#cd-msg').classList.contains('err')) msg('', ''); };
+    box.addEventListener('input', e => {
+      const i = ins.indexOf(e.target);
+      const typed = (e.data != null ? e.data : e.target.value).replace(/\D/g, '');
+      if (typed.length > 1) { e.target.value = ''; fill(i, typed); clear(); return; }   // autofill or several digits at once
+      e.target.value = typed;                                                          // one digit per box, nothing else
+      if (typed && i < 5) ins[i + 1].focus();
+      clear();
+    });
+    box.addEventListener('keydown', e => {
+      const i = ins.indexOf(e.target);
+      if (e.key === 'Backspace' && !e.target.value && i > 0) { e.preventDefault(); ins[i - 1].value = ''; ins[i - 1].focus(); }
+      else if (e.key === 'ArrowLeft' && i > 0) { e.preventDefault(); ins[i - 1].focus(); }
+      else if (e.key === 'ArrowRight' && i < 5) { e.preventDefault(); ins[i + 1].focus(); }
+      else if (e.key === 'Enter') { e.preventDefault(); connect(); }
+      else if (/^\d$/.test(e.key) && e.target.value && !e.ctrlKey) { e.preventDefault(); e.target.value = e.key; if (i < 5) ins[i + 1].focus(); clear(); }
+    });
+    box.addEventListener('paste', e => {
+      const t = ((e.clipboardData || window.clipboardData).getData('text') || '').replace(/\D/g, '');
+      if (!t) return;
+      e.preventDefault();
+      fill(ins.indexOf(e.target), t);
+      clear();
+    });
+    // the box that takes the next digit is marked, also while the window is in the background
+    box.addEventListener('focusin', e => { ins.forEach(i => i.classList.toggle('on', i === e.target)); if (e.target.select) e.target.select(); });
+    box.addEventListener('focusout', e => { if (!box.contains(e.relatedTarget)) ins.forEach(i => i.classList.remove('on')); });
+  }
+
+  function wire() {
+    dlg.addEventListener('click', e => {
+      const b = e.target.closest('button[data-a]');
+      if (b && !b.disabled) {
+        const a = b.dataset.a;
+        if (a === 'connect') connect();
+        else if (a === 'retry') showSigning();
+        else if (a === 'cancel' || a === 'close') cancel();
+        return;
+      }
+      const opt = e.target.closest('#cd-opt');
+      if (opt) toggleOpt(opt.querySelector('.check'));
+    });
+    dlg.addEventListener('keydown', e => {
+      const c = e.target.closest('.opt .check');
+      if (c && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); toggleOpt(c); return; }
+      if (e.key === 'Tab') {        // keep the focus inside the dialog
+        const f = [...dlg.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), [tabindex="0"]')].filter(x => x.offsetParent !== null);
+        if (!f.length) return;
+        const i = f.indexOf(document.activeElement);
+        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+      }
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && dlg && !e.defaultPrevented) { e.preventDefault(); cancel(); }
+    });
+    addEventListener('hashchange', () => {
+      if (!dlg) { location.reload(); return; }     // the dialog was closed: start over in the chosen state
+      if (window.RC.state() === 'failed') showFailed(); else showCode('4819');
+      setHash(window.RC.state());
+    });
+  }
+  function toggleOpt(c) {
+    const on = !c.classList.contains('on');
+    c.classList.toggle('on', on);
+    c.setAttribute('aria-checked', on);
+    c.innerHTML = on ? ic('check') : '';
+  }
+
+  document.addEventListener('rc:ws-ready', () => {
+    dlg = $('.cdlg'); form = $('#cd-form'); foot = $('#cd-f');
+    if (!dlg) return;
+    wire();
+    if (window.RC.state() === 'failed') showFailed(); else showCode('4819');
+  });
+})();
+</script>
+</body>
+</html>

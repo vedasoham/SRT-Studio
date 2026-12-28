@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-os="ubuntu">
+<head>
+<meta charset="utf-8">
+<title>04 · Commander — Remote Connect templates</title>
+<meta name="claude:search" content="A two-pane file manager mock-up for SFTP transfers with a host selector, a transfer queue, a terminal drawer and a coloured function-key bar. Similar to Total Commander or WinSCP commander view.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="assets/base.css">
+<script src="assets/mock.js" defer></script>
+<style>
+  :root { --accent: #16A34A; --accent-2: #0EA5E9; }
+  .hostsel { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border-radius: var(--ctl-radius);
+    background: var(--surface); border: 1px solid var(--border); }
+  .hostsel .host { font: 11.5px var(--mono); color: var(--muted); }
+  .hostsel .ic { color: var(--muted); }
+  .toolbar { flex: none; display: flex; align-items: center; gap: 6px; padding: 10px 10px 0; }
+  .toolbar .vsep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+  .toolbar .end { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .toolbar .input { width: 200px; }
+  .panes { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; }
+  .panes .panel.focus { border-color: color-mix(in oklab, var(--accent) 55%, var(--border));
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 14%, transparent); }
+  .tag { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 6px; font-size: 11.5px; font-weight: 700; color: #fff; }
+  .tag.local { background: var(--accent-2); }
+  .tag.remote { background: var(--accent); }
+  .tag .ic { width: 13px; height: 13px; }
+  .foot { flex: none; display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 12px; border-top: 1px solid var(--border);
+    font-size: 11.5px; color: var(--muted); background: var(--surface-2); }
+  .foot .bar { width: 140px; }
+  .foot .end { margin-left: auto; }
+  .lower { flex: none; display: grid; grid-template-columns: 1fr 1.25fr; gap: 10px; padding: 0 10px 10px; height: 190px; }
+  .drawer .panel-h { background: #161A22; color: #D9DEE7; border-color: #262C38; }
+  .drawer .panel-h .sub { color: #8A93A5; }
+  .drawer .panel-h .iconbtn { color: #8A93A5; }
+  .drawer { border-color: #262C38; }
+  .fkeys { flex: none; display: flex; gap: 6px; padding: 0 10px 10px; }
+  .fkeys span { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; height: 30px; border-radius: var(--ctl-radius);
+    background: var(--surface); border: 1px solid var(--border); font-weight: 600; font-size: 12px; }
+  .fkeys b { font: 700 11px var(--mono); padding: 2px 6px; border-radius: 5px; color: #fff; background: var(--k); }
+</style>
+</head>
+<body data-template="04">
+<div class="stage"><div class="window">
+  <header class="titlebar">
+    <div class="tb-start">
+      <span class="hostsel"><span class="dot on"></span><b>lab-gpu-01</b><span class="host">me@192.168.1.100</span><span class="badge lab">Direct</span><i data-icon="chevdown"></i></span>
+    </div>
+    <div class="tb-title">Commander</div>
+    <div class="tb-end">
+      <span class="btn soft sm"><i data-icon="terminal"></i>Terminal</span>
+      <span class="iconbtn"><i data-icon="sliders"></i></span>
+    </div>
+    <div class="winctl"></div>
+  </header>
+
+  <div class="toolbar">
+    <span class="btn primary sm"><i data-icon="upload"></i>Upload</span>
+    <span class="btn sm"><i data-icon="download"></i>Download</span>
+    <span class="vsep"></span>
+    <span class="btn ghost sm"><i data-icon="folder"></i>New folder</span>
+    <span class="btn ghost sm"><i data-icon="edit"></i>Rename</span>
+    <span class="btn ghost sm"><i data-icon="trash"></i>Delete</span>
+    <span class="btn ghost sm"><i data-icon="swap"></i>Compare and sync</span>
+    <span class="end">
+      <span class="input"><i data-icon="filter"></i>Filter both panes…</span>
+      <span class="seg"><span class="on"><i data-icon="menu"></i></span><span><i data-icon="grid"></i></span></span>
+    </span>
+  </div>
+
+  <div class="panes">
+    <section class="panel">
+      <div class="panel-h"><span class="tag local"><i data-icon="laptop"></i>Local</span><span class="sub" data-os-text="This computer|This PC"></span><span class="end"><span class="sub">6 items · 1 selected</span></span></div>
+      <div data-render="path" data-side="local"></div>
+      <div data-render="files" data-side="local" data-cols="full" data-select="resnet50_v2.pt"></div>
+      <div class="foot">Free 142.8 GB of 512 GB <span class="bar"><i style="width:72%"></i></span></div>
+    </section>
+    <section class="panel focus">
+      <div class="panel-h"><span class="tag remote"><i data-icon="server"></i>Remote</span><span class="sub">lab-gpu-01 · SFTP on the shared connection</span><span class="end"><span class="sub">8 items</span></span></div>
+      <div data-render="path" data-side="remote" data-host="lab-gpu-01"></div>
+      <div data-render="files" data-side="remote" data-cols="full"></div>
+      <div class="foot">Free 1.2 TB of 3.6 TB <span class="bar"><i style="width:67%"></i></span><span class="end">Follows terminal folder</span></div>
+    </section>
+  </div>
+
+  <div class="lower">
+    <section class="panel">
+      <div class="panel-h"><i data-icon="swap"></i> Queue <span class="badge acc">1 running</span><span class="end"><span class="btn ghost sm">Pause</span></span></div>
+      <div data-render="transfers" data-count="3"></div>
+    </section>
+    <section class="panel drawer term-dark">
+      <div class="panel-h"><i data-icon="terminal"></i> Terminal <span class="sub">lab-gpu-01 · same connection</span>
+        <span class="end"><span class="iconbtn sm"><i data-icon="maximize"></i></span><span class="iconbtn sm"><i data-icon="chevdown"></i></span></span></div>
+      <div data-render="terminal" data-host="lab-gpu-01" data-lines="6"></div>
+    </section>
+  </div>
+
+  <div class="fkeys">
+    <span><b style="--k:#64748B">F3</b>View</span>
+    <span><b style="--k:#0EA5E9">F4</b>Edit</span>
+    <span><b style="--k:#16A34A">F5</b>Copy</span>
+    <span><b style="--k:#8B5CF6">F6</b>Move</span>
+    <span><b style="--k:#F59E0B">F7</b>New folder</span>
+    <span><b style="--k:#EF4444">F8</b>Delete</span>
+    <span><b style="--k:#0891B2">F9</b>Terminal</span>
+  </div>
+</div></div>
+</body>
+</html>

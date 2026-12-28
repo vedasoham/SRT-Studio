@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-os="ubuntu">
+<head>
+<meta charset="utf-8">
+<title>02 · Side by Side — Remote Connect templates</title>
+<meta name="claude:search" content="A desktop mock-up of an SSH client with a terminal and a remote file panel side by side, servers grouped by VPN in the sidebar and a transfer queue. Light or dark, Ubuntu or Windows styling.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="assets/base.css">
+<script src="assets/mock.js" defer></script>
+<style>
+  :root { --accent: #7C3AED; --accent-2: #EC4899; }
+  .srch { width: 230px; }
+  .body { flex: 1; display: grid; grid-template-columns: 250px 1fr; min-height: 0; }
+  .side { display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--border); overflow: hidden; }
+  .side .grp-h .badge { margin-right: 2px; }
+  .side-foot { margin-top: auto; display: flex; gap: 8px; padding: 12px; }
+  .side-foot .btn { flex: 1; justify-content: center; }
+  .main { display: flex; flex-direction: column; gap: 10px; padding: 10px; min-width: 0; min-height: 0; }
+  .tabstrip { display: flex; gap: 6px; flex: none; }
+  .atab { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 36px; border-radius: 10px;
+    background: var(--surface-2); color: var(--muted); font-weight: 600; border: 1px solid transparent; }
+  .atab.active { background: var(--surface); color: var(--text); border-color: var(--border);
+    box-shadow: inset 0 -3px 0 var(--accent); }
+  .atab .x { margin-left: 4px; opacity: .5; }
+  .atab .x .ic { width: 12px; height: 12px; }
+  .atab.add { flex: none; width: 36px; }
+  .work { flex: 1; display: grid; grid-template-columns: 1.5fr 1fr; gap: 10px; min-height: 0; }
+  .files .fscroll { flex: 1; }
+  .drop { flex: none; margin: 8px 10px; height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px;
+    border: 1.5px dashed color-mix(in oklab, var(--accent) 45%, var(--border)); border-radius: 10px; color: var(--accent-text);
+    background: var(--accent-soft); font-weight: 600; font-size: 12px; }
+  .actions { flex: none; display: flex; gap: 6px; padding: 0 10px 10px; }
+  .actions .btn { flex: 1; justify-content: center; }
+  .queue { flex: none; }
+</style>
+</head>
+<body data-template="02">
+<div class="stage"><div class="window">
+  <header class="titlebar">
+    <div class="tb-start">
+      <span class="iconbtn"><i data-icon="plus"></i></span>
+      <span class="iconbtn on"><i data-icon="split"></i></span>
+    </div>
+    <div class="tb-title">lab-gpu-01 <small>Remote Connect</small></div>
+    <div class="tb-end">
+      <span class="input srch"><i data-icon="search"></i>Search servers<span class="kbd">Ctrl+K</span></span>
+      <span class="iconbtn"><i data-icon="menu"></i></span>
+    </div>
+    <div class="winctl"></div>
+  </header>
+
+  <div class="body">
+    <aside class="side">
+      <div data-render="servers" data-variant="by-vpn" data-active="lab-gpu-01"></div>
+      <div class="side-foot">
+        <span class="btn soft sm"><i data-icon="plus"></i>Server</span>
+        <span class="btn sm"><i data-icon="shield"></i>Import VPN</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="tabstrip">
+        <span class="atab active"><span class="dot on"></span>lab-gpu-01<span class="badge lab">Direct</span><span class="x"><i data-icon="x"></i></span></span>
+        <span class="atab"><span class="dot on"></span>aws-prod<span class="badge ovpn">OpenVPN</span><span class="x"><i data-icon="x"></i></span></span>
+        <span class="atab"><span class="dot wait"></span>hpc-cluster<span class="badge cisco">Cisco</span><span class="x"><i data-icon="x"></i></span></span>
+        <span class="atab add"><i data-icon="plus"></i></span>
+      </div>
+
+      <div class="work">
+        <section class="panel">
+          <div class="panel-h"><i data-icon="terminal"></i> Terminal <span class="sub">me@192.168.1.100 · direct</span>
+            <span class="end">
+              <span class="iconbtn sm"><i data-icon="copy"></i></span>
+              <span class="iconbtn sm"><i data-icon="search"></i></span>
+              <span class="iconbtn sm"><i data-icon="maximize"></i></span>
+            </span>
+          </div>
+          <div data-render="terminal" data-host="lab-gpu-01"></div>
+        </section>
+
+        <section class="panel files">
+          <div class="panel-h"><i data-icon="folder"></i> Files <span class="sub">lab-gpu-01</span>
+            <span class="end">
+              <span class="iconbtn sm on" title="Follow terminal folder"><i data-icon="link"></i></span>
+              <span class="iconbtn sm"><i data-icon="refresh"></i></span>
+            </span>
+          </div>
+          <div data-render="path" data-side="remote" data-host="lab-gpu-01"></div>
+          <div data-render="files" data-side="remote" data-cols="min" data-select="config.json"></div>
+          <div class="drop"><i data-icon="upload"></i> Drop files here to upload</div>
+          <div class="actions">
+            <span class="btn grad sm"><i data-icon="upload"></i>Upload</span>
+            <span class="btn sm"><i data-icon="download"></i>Download</span>
+            <span class="btn sm"><i data-icon="folder"></i>New folder</span>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel queue">
+        <div class="panel-h"><i data-icon="swap"></i> Transfers <span class="badge acc">1 running</span>
+          <span class="end">
+            <span class="btn ghost sm">Pause all</span>
+            <span class="btn ghost sm">Clear finished</span>
+          </span>
+        </div>
+        <div data-render="transfers"></div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="statusbar">
+    <span class="item"><span class="dot on"></span><b>lab-gpu-01</b> · direct · 192.168.1.100:22</span>
+    <span class="sep"></span>
+    <span class="item"><i data-icon="link"></i>One shared connection: terminal + files</span>
+    <span class="end">
+      <span class="item"><i data-icon="shield"></i>Corp OpenVPN up · Campus Cisco sign-in needed</span>
+    </span>
+  </footer>
+</div></div>
+</body>
+</html>

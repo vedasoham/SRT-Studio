@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-os="ubuntu">
+<head>
+<meta charset="utf-8">
+<title>Quick connect — Remote Connect</title>
+<meta name="claude:search" content="Quick connect palette of a desktop SSH and SFTP tool mock-up, opened with Ctrl+P or the top search box over the session workspace. Typing filters servers (with their VPN route and whether they are open), recent remote files and a few actions such as Add server, VPN and logs, and Lock now. Arrow keys move, Enter opens, Ctrl+Enter opens a server in Files. Like a command palette or Spotlight search.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="fusion.css">
+<link rel="stylesheet" href="workspace.css">
+<script src="pages.js" defer></script>
+<script src="../assets/mock.js" defer></script>
+<script src="notes.js" defer></script>
+<script src="workspace.js" defer></script>
+<script src="shell.js" defer></script>
+<style>
+  /* ---------- the Quick connect palette (kept close to version 1), under the top search box ---------- */
+  .cmdc.open { position: relative; z-index: 7; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); color: var(--text); }
+  .pal { top: calc(var(--tb-h) + 6px); left: 50%; width: min(640px, calc(100% - 32px)); max-height: calc(100% - var(--tb-h) - 24px);
+    animation: pal-in .14s ease-out; }
+  .pal[hidden], .pal-scrim[hidden] { display: none; }
+  @keyframes pal-in { from { opacity: 0; translate: 0 -6px; } }
+  .pal-scrim { animation: pal-fade .14s ease-out; }
+  @keyframes pal-fade { from { opacity: 0; } }
+  .pal-in { flex: none; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px 0 16px; border-bottom: 1px solid var(--border); }
+  .pal-in > .ic { flex: none; width: 19px; height: 19px; color: var(--accent-text); }
+  .pal-in input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--text); font: inherit; font-size: 16px; }
+  .pal-in input::placeholder { color: var(--faint); }
+  .pal-body { flex: 1; min-height: 0; overflow: auto; padding: 0 8px 8px; overscroll-behavior: contain; }
+  .pal-body .label { padding: 12px 10px 5px; }
+  .pal-body .label .end { font-weight: 700; letter-spacing: 0; text-transform: none; }
+  .pi { display: flex; align-items: center; gap: 11px; min-height: 44px; padding: 5px 10px; border-radius: 9px; cursor: pointer; }
+  .pi.on { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  .pi .srv-ico, .pi .ai { width: 30px; height: 30px; }
+  .pi .srv-ico .ic, .pi .ai .ic { width: 16px; height: 16px; }
+  .pi .ai { display: grid; place-items: center; flex: none; border-radius: 8px; background: var(--surface-2); color: var(--muted); }
+  .pi.on .ai { background: var(--surface); }
+  .pi .meta { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+  .pi .meta b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pi .meta b.mono { font-size: 12.5px; }
+  .pi .meta small { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pi mark { background: none; color: var(--accent-text); font-weight: 800; }
+  .pi .pnote { flex: none; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+  .pi .pnote.ok { color: var(--ok); }
+  .pi .pnote.warn { color: var(--warn); font-weight: 600; }
+  .pi .pnote.err { color: var(--err); font-weight: 600; }
+  .pi .kbd { flex: none; }
+  .pi .kbd.go { visibility: hidden; }
+  .pi.on .kbd.go { visibility: visible; }
+  .pal-none { padding: 26px 16px 22px; text-align: center; color: var(--muted); line-height: 1.5; }
+  .pal-none b { display: block; color: var(--text); }
+  .pal-foot { flex: none; display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 16px; border-top: 1px solid var(--border); background: var(--surface-2);
+    color: var(--muted); font-size: 11.5px; }
+  .pal-foot span { display: flex; align-items: center; gap: 5px; }
+  @container win (max-width: 980px) { .pi .badge { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .pal, .pal-scrim { animation: none; } }
+</style>
+</head>
+<body data-page="palette">
+<div class="stage"><div class="window">
+  <div class="body">
+    <div data-include="workspace" data-host="aws-prod"></div>
+  </div>
+
+  <div class="scrim pal-scrim"></div>
+  <div class="dialog pal" role="dialog" aria-modal="true" aria-label="Quick connect">
+    <div class="pal-in"><i data-icon="search"></i>
+      <input id="pal-q" type="text" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list"
+        placeholder="Find a server, a file or an action" autocomplete="off" spellcheck="false">
+      <span class="kbd" title="Close with Esc">Esc</span></div>
+    <div class="pal-body" id="pal-list" role="listbox" aria-label="Results"></div>
+    <div class="pal-foot" aria-hidden="true">
+      <span><span class="kbd">↑</span><span class="kbd">↓</span> move</span>
+      <span><span class="kbd">Enter</span> open</span>
+      <span><span class="kbd">Ctrl+Enter</span> open a server in Files</span>
+      <span><span class="kbd">Esc</span> close</span>
+    </div>
+  </div>
+</div></div>
+
+<script>
+/* Quick connect: Ctrl+P, the top search box or "+" next to the session tabs. Filters servers, recent files and actions;
+   a server that is open switches to its tab, one that is not opens a session (behind a VPN: the VPN connect dialog). */
+(() => {
+  const $ = s => document.querySelector(s);
+  const ic = (n, c) => window.RC.icon(n, c);
+  const ORDER = ['aws-prod', 'lab-gpu-01', 'hpc-cluster', 'lab-gpu-02', 'client-db', 'staging-api', 'lab-nas-01'];
+  const IDLE = {      // what a server that is not open says
+    'lab-gpu-02': ['Last visit today 17:45', ''],
+    'client-db': ['Fortinet off · turns on first', 'warn'],
+    'staging-api': ['Last visit Wed, Dec 16', ''],
+    'lab-nas-01': ['Not answering', 'err'],
+  };
+  const FILES = [
+    { name: 'resnet50_v2.pt', srv: 'aws-prod', dir: '/home/deploy/models', ic: 'box', cls: 'fi-model', note: 'Uploading · 37 %' },
+    { name: 'train.log', srv: 'lab-gpu-01', dir: '/home/me/runs/logs', ic: 'file', cls: 'fi-doc', note: '2.4 MB · today 18:40' },
+    { name: 'postgresql.conf', srv: 'client-db', dir: '/etc/postgresql/16/main', ic: 'file', cls: 'fi-doc', note: '29 KB · Dec 14' },
+  ];
+  const ACTIONS = [
+    { name: 'Add server', sub: 'Address, route with its own VPN login, SSH login, then a test', ic: 'plus', href: 'server-new.html', keys: 'new host' },
+    { name: 'Open VPN & logs', sub: 'VPN profiles, which servers use them, and every connection log', ic: 'shield', href: 'tunnels.html', keys: 'tunnels errors' },
+    { name: 'Lock now', sub: 'The app asks for your PIN to open again', ic: 'lock', href: 'pin.html', kbd: 'Ctrl+Shift+L', keys: 'pin' },
+  ];
+  let pal, scrim, inp, list, cmdc, items = [], sel = 0;
+
+  const esc = t => window.RC.esc(t);
+  // marks every place a search word appears
+  function hl(text, terms) {
+    const low = text.toLowerCase(), on = new Array(text.length).fill(false);
+    terms.forEach(t => { for (let i = low.indexOf(t); i >= 0; i = low.indexOf(t, i + 1)) for (let k = i; k < i + t.length; k++) on[k] = true; });
+    let out = '', open = false;
+    [...text].forEach((ch, k) => {
+      if (on[k] !== open) { out += on[k] ? '<mark>' : '</mark>'; open = on[k]; }
+      out += esc(ch);
+    });
+    return out + (open ? '</mark>' : '');
+  }
+
+  function servers() {
+    const open = window.RC_WS.sessions(), act = window.RC_WS.active;
+    return ORDER.map(id => {
+      const s = window.RC.srv(id), t = window.RC.typeOf(s), v = s.vpn && window.RC.vpnById(s.vpn), x = open.find(o => o.id === id);
+      const port = window.RC.portOf(s);
+      let note = IDLE[id] || ['Closed just now', ''];
+      if (x) {
+        note = x.st === 'paused' ? ['Open · VPN sign-in needed', 'warn'] : x.st === 'failed' ? ['Open · not connected', 'err']
+          : x.st !== 'live' ? ['Open · connecting…', 'warn'] : [id === act ? 'Open · this tab' : 'Open in a tab', 'ok'];
+      }
+      return { kind: 'server', id, name: id, sub: `${s.user}@${s.host}${port !== 22 ? `:${port}` : ''} · ${s.note}`, t, note, open: !!x,
+        keys: [s.hostname, v ? `${v.name} ${v.kind}` : 'lab network direct', s.vpnId || ''].join(' ') };
+    });
+  }
+  const row = (it, k) => {
+    const head = it.kind === 'server'
+      ? `<span class="srv-ico" style="--c:var(--c-${it.t})">${ic('server')}</span>`
+      : `<span class="ai">${ic(it.ic, it.cls || '')}</span>`;
+    const end = it.kind === 'server' ? `${window.RC.badge(it.t)}<span class="pnote ${it.note[1]}">${it.note[0]}</span>`
+      : it.kind === 'file' ? `<span class="pnote">${it.note}</span>` : '';
+    return `<div class="pi" role="option" id="pi-${k}" data-i="${k}" aria-selected="false">${head}
+      <span class="meta"><b${it.kind === 'file' ? ' class="mono"' : ''}>${hl(it.name, it.terms)}</b><small>${hl(it.sub, it.terms)}</small></span>
+      ${end}<span class="kbd${it.kbd ? '' : ' go'}">${it.kbd || 'Enter'}</span></div>`;
+  };
+
+  function draw(keep) {
+    const q = inp.value.trim().toLowerCase(), terms = q.split(/\s+/).filter(Boolean);
+    const hit = it => terms.every(t => `${it.name} ${it.sub} ${it.keys || ''}`.toLowerCase().includes(t));
+    const groups = [
+      ['Servers', servers()],
+      ['Recent files', FILES.map(f => ({ ...f, kind: 'file', sub: `${f.srv} · ${f.dir}`, keys: '' }))],
+      ['Actions', ACTIONS.map(a => ({ ...a, kind: 'action' }))],
+    ].map(([g, l]) => [g, l.filter(hit)]).filter(([, l]) => l.length);
+    items = [];
+    list.innerHTML = groups.length ? groups.map(([g, l], gi) => `<div role="group" aria-labelledby="pg-${gi}">
+        <div class="label" id="pg-${gi}">${g}<span class="end">${terms.length ? `${l.length} found` : ''}</span></div>
+        ${l.map(it => { it.terms = terms; items.push(it); return row(it, items.length - 1); }).join('')}</div>`).join('')
+      : `<div class="pal-none"><b>Nothing matches “${esc(inp.value.trim())}”</b>Try a server name, an address, a VPN or a file name.</div>`;
+    // with nothing typed, the first choice is the most recent session that is not the current tab
+    if (keep) sel = Math.min(sel, Math.max(0, items.length - 1));
+    else sel = terms.length ? 0 : Math.max(0, items.findIndex(it => !(it.kind === 'server' && it.id === window.RC_WS.active)));
+    mark(true);
+  }
+  function mark(scroll) {
+    list.querySelectorAll('.pi').forEach(r => { const on = +r.dataset.i === sel; r.classList.toggle('on', on); r.setAttribute('aria-selected', on); });
+    const r = $(`#pi-${sel}`);
+    if (r) { inp.setAttribute('aria-activedescendant', r.id); if (scroll) r.scrollIntoView({ block: 'nearest' }); }
+    else inp.removeAttribute('aria-activedescendant');
+  }
+
+  function run(it, inFiles) {
+    if (!it) return;
+    if (it.kind !== 'server') { location.href = it.href || 'files.html'; return; }
+    if (inFiles) { location.href = 'files.html'; return; }
+    if (!it.open && it.id === 'lab-nas-01') { window.RC.toast('lab-nas-01 is not answering on the lab network. Check that it is switched on.', 'warn'); return; }
+    if (!it.open && it.id === 'client-db') { location.href = 'connect.html'; return; }   // the VPN starts first, with client-db's own login
+    close();
+    if (it.open) window.RC_WS.switchTo(it.id); else window.RC_WS.open(it.id);
+    const t = document.querySelector(`.tgroup[data-host="${it.id}"] .tp.main .term`);
+    if (t) t.focus({ preventScroll: true });
+  }
+
+  // under the top search box: centred on it (Ubuntu), or starting where it starts (Windows)
+  function place() {
+    const win = document.querySelector('.window'), w = win.getBoundingClientRect(), k = w.width / win.offsetWidth || 1;
+    const c = cmdc.getBoundingClientRect(), width = Math.min(640, win.offsetWidth - 32);
+    const left = document.documentElement.dataset.os === 'windows' ? (c.left - w.left) / k : ((c.left + c.right) / 2 - w.left) / k - width / 2;
+    pal.style.width = `${width}px`;
+    pal.style.left = `${Math.min(Math.max(16, left), win.offsetWidth - width - 16)}px`;
+  }
+  function open() {
+    scrim.hidden = false;
+    pal.hidden = false;
+    cmdc.classList.add('open');
+    inp.value = '';
+    place();
+    draw();
+    inp.focus();
+  }
+  function close() {
+    scrim.hidden = true;
+    pal.hidden = true;
+    cmdc.classList.remove('open');
+    const t = document.querySelector('.tgroup:not([hidden]) .tp.focus .term');
+    if (t) t.focus({ preventScroll: true });
+  }
+
+  function wire() {
+    inp.addEventListener('input', () => draw());
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (items.length) { sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; mark(true); }
+      } else if (e.key === 'Enter') { e.preventDefault(); run(items[sel], e.ctrlKey || e.metaKey); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(); }
+      else if (e.key === 'Tab') e.preventDefault();       // the focus stays in the search box
+    });
+    list.addEventListener('pointermove', e => {
+      const r = e.target.closest('.pi');
+      if (r && +r.dataset.i !== sel) { sel = +r.dataset.i; mark(false); }
+    });
+    list.addEventListener('click', e => {
+      const r = e.target.closest('.pi');
+      if (r) run(items[+r.dataset.i], e.ctrlKey || e.metaKey);
+    });
+    list.addEventListener('mousedown', e => e.preventDefault());   // clicks keep the focus in the search box
+    scrim.addEventListener('click', close);
+    // the top search box and "+" next to the tabs open the palette here instead of reloading the page
+    document.addEventListener('click', e => {
+      const a = e.target.closest('.cmdc, .strip > a.iconbtn');
+      if (a) { e.preventDefault(); open(); }
+    });
+    window.RC_PALETTE = () => { if (pal.hidden) open(); else { inp.focus(); inp.select(); } };
+    new ResizeObserver(() => { if (!pal.hidden) place(); }).observe(document.querySelector('.window'));
+    document.addEventListener('rc:render', () => { if (!pal.hidden) { place(); draw(true); } });
+  }
+
+  document.addEventListener('rc:ws-ready', () => {
+    pal = $('.pal'); scrim = $('.pal-scrim'); inp = $('#pal-q'); list = $('#pal-list'); cmdc = $('.cmdc');
+    if (!pal || !cmdc) return;
+    wire();
+    open();
+  });
+})();
+</script>
+</body>
+</html>

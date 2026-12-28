@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-os="ubuntu">
+<head>
+<meta charset="utf-8">
+<title>Sign up — Remote Connect</title>
+<meta name="claude:search" content="Mock-up of the first-start sign-up of Remote Connect, a personal SSH and SFTP desktop tool. Required, with no outside sign-in: a username, an email that becomes the sign-in ID, and a password with a strength meter. Step 2 picks 2 of 8 security questions; step 3 shows a printed recovery code once, which can stand in for the answers in a password reset; step 4 sets a 6-digit PIN.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="fusion.css">
+<script src="pages.js" defer></script>
+<script src="../assets/mock.js" defer></script>
+<script src="auth.js" defer></script>
+<script src="shell.js" defer></script>
+<style>
+  /* step 2: one soft card per security question */
+  .qcard { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 8px 10px; margin-bottom: 10px; padding: 12px;
+    border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
+  .qcard .qn { grid-row: 1 / span 2; display: grid; place-items: center; width: 28px; height: 28px; margin-top: 5px; border-radius: 9px;
+    background: var(--accent-soft); color: var(--accent-text); font-weight: 800; font-size: 13px; }
+  .qcard .field { margin: 0; gap: 4px; }
+  .qhint { display: flex; align-items: center; gap: 6px; margin: 2px 0 16px; }
+  .qhint .ic { width: 14px; height: 14px; color: var(--accent-text); }
+  /* step 3: the slip with the code is styled in fusion.css (Settings uses it too) */
+  .facts { display: grid; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; font-size: 12.5px; line-height: 1.45; }
+  .facts li { display: flex; align-items: flex-start; gap: 10px; }
+  .facts .ic { flex: none; width: 16px; height: 16px; margin-top: 1px; color: var(--accent-text); }
+  .facts li > span { text-wrap: pretty; }
+  .l4row { display: flex; align-items: center; gap: 12px; }
+  .l4row .help { flex: 1; min-width: 0; }
+  @container auth (max-height: 700px) {
+    .qcard { padding: 10px 12px; }
+    .qhint { margin-bottom: 12px; }
+    .facts { gap: 5px; margin-bottom: 10px; }
+  }
+</style>
+</head>
+<body data-page="signup" data-chrome="auth">
+<div class="stage"><div class="window">
+  <div class="body"><div class="auth">
+    <div data-include="auth-brand" data-title="First, set up a lock only you can open."></div>
+    <main class="auth-main">
+
+      <!-- step 1: the account -->
+      <section class="view" data-view="">
+        <form class="auth-card" id="f-account" novalidate>
+          <div class="steps" role="group" aria-label="Step 1 of 4">
+            <div class="steps-dots"><i class="on"></i><i></i><i></i><i></i></div>
+            <ol class="steps-lbl n4"><li class="on">1 · Account</li><li>2 · Questions</li><li>3 · Recovery code</li><li>4 · PIN</li></ol>
+          </div>
+          <h1 tabindex="-1">Create your account</h1>
+          <p class="lead">Required on first start. No outside sign-in needed.</p>
+
+          <div class="field" data-f="user">
+            <label for="su-user">Username</label>
+            <input class="inp" id="su-user" name="username" autocomplete="nickname" autocapitalize="off" spellcheck="false" maxlength="32"
+              value="you" aria-describedby="su-user-e">
+            <div class="err-msg" id="su-user-e" hidden></div>
+          </div>
+          <div class="field" data-f="email">
+            <label for="su-email">Email</label>
+            <input class="inp" id="su-email" type="email" name="email" autocomplete="email" spellcheck="false" value="you@example.com"
+              aria-describedby="su-email-h su-email-e">
+            <div class="help" id="su-email-h">This is your sign-in ID. Password-reset links are sent here.</div>
+            <div class="err-msg" id="su-email-e" hidden></div>
+          </div>
+          <div class="field" data-f="pw">
+            <div class="lbl-row"><label class="lbl" for="su-pw">Password</label><span class="str-l" id="su-str-l" aria-live="polite"></span></div>
+            <div class="inp-wrap">
+              <input class="inp" id="su-pw" type="password" name="new-password" autocomplete="new-password" value="Lilac-harbor-37-tide"
+                aria-describedby="su-rules su-pw-e">
+              <button type="button" class="iconbtn sm" id="su-eye" aria-controls="su-pw su-pw2"></button>
+            </div>
+            <div class="strength" id="su-str" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <ul class="rules" id="su-rules">
+              <li data-r="len"><span class="rk"></span>At least 12 characters</li>
+              <li data-r="id"><span class="rk"></span>Not your email or username</li>
+              <li data-r="common"><span class="rk"></span>Not a common password</li>
+            </ul>
+            <div class="caps" id="su-caps" hidden><i data-icon="alert"></i>Caps Lock is on</div>
+            <div class="err-msg" id="su-pw-e" hidden></div>
+          </div>
+          <div class="field" data-f="pw2">
+            <div class="lbl-row"><label class="lbl" for="su-pw2">Confirm password</label>
+              <span class="match" id="su-match" hidden><i data-icon="check"></i>Matches</span></div>
+            <input class="inp" id="su-pw2" type="password" name="confirm-password" autocomplete="new-password" value="Lilac-harbor-37-tide"
+              aria-describedby="su-pw2-e">
+            <div class="err-msg" id="su-pw2-e" hidden></div>
+          </div>
+          <button class="btn primary block" type="submit">Continue<i data-icon="arrowright"></i></button>
+        </form>
+      </section>
+
+      <!-- step 2: two security questions out of eight -->
+      <section class="view" data-view="questions" hidden>
+        <form class="auth-card" id="f-questions" novalidate>
+          <div class="steps" role="group" aria-label="Step 2 of 4">
+            <div class="steps-dots"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+            <ol class="steps-lbl n4"><li class="done"><i data-icon="check"></i>1 · Account</li><li class="on">2 · Questions</li><li>3 · Recovery code</li><li>4 · PIN</li></ol>
+          </div>
+          <h1 tabindex="-1">Pick 2&nbsp;security questions</h1>
+          <p class="lead">You answer them only if you forget your password.</p>
+
+          <div class="qcard">
+            <span class="qn" aria-hidden="true">1</span>
+            <div class="field" data-f="q1">
+              <label class="sr" for="sq-q1">Question 1</label>
+              <select class="inp" id="sq-q1" aria-describedby="sq-q1-e"></select>
+              <div class="err-msg" id="sq-q1-e" hidden></div>
+            </div>
+            <div class="field" data-f="a1">
+              <label class="sr" for="sq-a1">Answer to question 1</label>
+              <input class="inp" id="sq-a1" placeholder="Your answer" autocomplete="off" spellcheck="false" maxlength="80" value="Biscuit"
+                aria-describedby="sq-a1-e">
+              <div class="err-msg" id="sq-a1-e" hidden></div>
+            </div>
+          </div>
+          <div class="qcard">
+            <span class="qn" aria-hidden="true">2</span>
+            <div class="field" data-f="q2">
+              <label class="sr" for="sq-q2">Question 2</label>
+              <select class="inp" id="sq-q2" aria-describedby="sq-q2-e"></select>
+              <div class="err-msg" id="sq-q2-e" hidden></div>
+            </div>
+            <div class="field" data-f="a2">
+              <label class="sr" for="sq-a2">Answer to question 2</label>
+              <input class="inp" id="sq-a2" placeholder="Your answer" autocomplete="off" spellcheck="false" maxlength="80" value="Porto"
+                aria-describedby="sq-a2-e">
+              <div class="err-msg" id="sq-a2-e" hidden></div>
+            </div>
+          </div>
+          <p class="hint qhint"><i data-icon="info"></i>Capitals and extra spaces don't matter.</p>
+          <div class="btn-row">
+            <button type="button" class="btn" id="sq-back"><i data-icon="arrowleft"></i>Back</button>
+            <button type="submit" class="btn primary">Continue<i data-icon="arrowright"></i></button>
+          </div>
+        </form>
+      </section>
+
+      <!-- step 3: the printed recovery code, shown during sign-up only -->
+      <section class="view" data-view="code" hidden>
+        <form class="auth-card" id="f-code" novalidate>
+          <div class="steps" role="group" aria-label="Step 3 of 4">
+            <div class="steps-dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+            <ol class="steps-lbl n4"><li class="done"><i data-icon="check"></i>1 · Account</li><li class="done"><i data-icon="check"></i>2 · Questions</li>
+              <li class="on">3 · Recovery code</li><li>4 · PIN</li></ol>
+          </div>
+          <h1 tabindex="-1">Print your recovery code</h1>
+          <p class="lead">If you forget your password, this code can stand in for your 2&nbsp;answers. You see it only now, during sign-up.</p>
+
+          <div class="slip" id="rc-slip">
+            <div class="slip-h"><span><i data-icon="key"></i>Remote Connect · recovery code</span><span id="rc-made">Dec 17, 2026</span></div>
+            <div class="slip-code" id="rc-code" aria-label="Recovery code"><span>7KQ4-M9TX-2HDP</span><span>WN6R-C8JF-3VYB</span></div>
+            <p class="slip-f">For <span id="rc-mail">you@example.com</span> · works only with the reset link from that email, on this computer</p>
+          </div>
+          <div class="slip-acts">
+            <button type="button" class="btn" id="rc-print"><i data-icon="printer"></i>Print</button>
+            <span>Or write it down. Capitals and dashes don't matter.</span>
+          </div>
+          <ul class="facts">
+            <li><i data-icon="lock"></i><span>Keep it on paper, away from this computer. The app keeps no copy.</span></li>
+            <li><i data-icon="sync"></i><span>Lost it? Print a new one in Settings › Account. The old one stops working.</span></li>
+          </ul>
+          <div class="field" data-f="last4">
+            <label for="rc-last4">Type its last 4&nbsp;characters</label>
+            <div class="l4row">
+              <input class="inp last4" id="rc-last4" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                aria-describedby="rc-last4-h rc-last4-e">
+              <div class="help" id="rc-last4-h">So we know you have it before you go on.</div>
+            </div>
+            <div class="err-msg" id="rc-last4-e" hidden></div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn" id="rc-back"><i data-icon="arrowleft"></i>Back</button>
+            <button type="submit" class="btn primary">Continue<i data-icon="arrowright"></i></button>
+          </div>
+        </form>
+      </section>
+
+      <p class="auth-foot sec"><i data-icon="shieldcheck"></i><span>Your app password, PIN and security answers are stored only as salted
+        Argon2id hashes. They can't be read back — not even by Remote Connect.</span></p>
+    </main>
+  </div></div>
+</div></div>
+<script>
+  window.RC_HASH_LIVE = true;   // the three steps switch in place, so what you typed in step 1 stays
+  document.addEventListener('rc:ready', () => {
+    const A = window.RCA, $ = id => document.getElementById(id);
+
+    /* step 1: username, email (the sign-in ID), password + confirm */
+    const user = $('su-user'), email = $('su-email'), pw = $('su-pw'), pw2 = $('su-pw2');
+    A.eye($('su-eye'), [pw, pw2]);
+    A.caps([pw, pw2], $('su-caps'));
+    const pwd = A.pwgroup({ pw, pw2, meter: $('su-str'), label: $('su-str-l'), rules: $('su-rules'), match: $('su-match'),
+      ctx: () => ({ user: user.value, email: email.value }) });
+    const f1 = A.form($('f-account'), {
+      check: st => {
+        const u = user.value.trim(), e = email.value.trim();
+        return Object.assign({
+          user: !u ? 'Choose a username.' : u.length < 3 ? 'Use at least 3 characters.'
+            : !/^[A-Za-z0-9._-]+$/.test(u) ? 'Use only letters, numbers, dots, dashes and underscores.' : '',
+          email: !e ? 'Enter your email.' : !A.isEmail(e) ? 'Enter an email like name@example.com.' : '',
+        }, pwd.check(st));
+      },
+      submit: () => steps.go('questions'),
+    });
+
+    /* step 2: two different questions out of the eight, and their answers */
+    const q = [$('sq-q1'), $('sq-q2')], a = [$('sq-a1'), $('sq-a2')];
+    const opts = '<option value="" disabled>Choose a question…</option>' +
+      A.QUESTIONS.map((t, i) => `<option value="${i}">${RC.esc(t)}</option>`).join('');
+    q.forEach(s => { s.innerHTML = opts; });
+    q[0].value = String(A.SAMPLE.q[0]);
+    q[1].value = String(A.SAMPLE.q[1]);
+    // a question picked in one list can't be picked in the other
+    const lockPicked = () => q.forEach((s, k) => {
+      [...s.options].forEach(o => { o.disabled = !o.value || o.value === q[1 - k].value; });
+    });
+    lockPicked();
+    q.forEach(s => s.addEventListener('change', lockPicked));
+    A.form($('f-questions'), {
+      check: () => {
+        const e = {};
+        q.forEach((s, k) => {
+          e['q' + (k + 1)] = s.value === '' ? 'Pick a question.' : k && s.value === q[0].value ? 'Pick a different question.' : '';
+        });
+        a.forEach((x, k) => {
+          const v = A.norm(x.value);
+          e['a' + (k + 1)] = !v ? 'Type your answer.' : v.length < 2 ? 'Use at least 2 characters.'
+            : v === A.norm(pw.value) ? "Don't use your password as an answer." : '';
+        });
+        return e;
+      },
+      submit: btn => {
+        // step 2 can be opened straight from the preview bar: step 1 has to be right first
+        if (!f1.paint()) { fixFirst = true; steps.go(''); return; }
+        A.saveAccount({ user: user.value.trim(), email: email.value.trim().toLowerCase(), q: q.map(s => +s.value), fp: a.map(x => A.fp(x.value)) });
+        const done = A.busy(btn, 'Saving…');
+        setTimeout(() => { done(); steps.go('code'); }, 700);
+      },
+    });
+    $('sq-back').addEventListener('click', () => steps.go(''));
+
+    /* step 3: the recovery code. The app makes a new random one with the vault and never stores it;
+       the mock always shows the same sample code and keeps a stand-in fingerprint for Forgot password. */
+    const code = A.SAMPLE_CODE, last4 = $('rc-last4');
+    const groups = code.split('-');
+    $('rc-code').innerHTML = `<span>${groups.slice(0, 3).join('-')}</span><span>${groups.slice(3).join('-')}</span>`;
+    $('rc-code').setAttribute('aria-label', 'Recovery code: ' + code.split('').join(' '));
+    $('rc-made').textContent = new Date(A.now()).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    $('rc-print').addEventListener('click', () => {
+      $('rc-mail').textContent = email.value.trim().toLowerCase() || A.SAMPLE.email;
+      window.print();
+      $('rc-print').lastChild.textContent = 'Print again';
+    });
+    last4.addEventListener('input', () => { last4.value = last4.value.toUpperCase().replace(/[^0-9A-Z]/g, ''); });
+    A.form($('f-code'), {
+      check: () => {
+        const v = A.normCode(last4.value);
+        return { last4: !v ? 'Type the last 4 characters of the code.' : v.length < 4 ? 'Type all 4 characters.'
+          : v !== A.normCode(code).slice(-4) ? "That isn't how the code ends. Check the last group." : '' };
+      },
+      submit: btn => {
+        A.saveCode(code);
+        A.busy(btn, 'Saving…');
+        setTimeout(() => { location.href = 'pin-new.html#first'; }, 600);
+      },
+    });
+    $('rc-back').addEventListener('click', () => steps.go('questions'));
+
+    let fixFirst = false;
+    const steps = A.views(['', 'questions', 'code'], (s, prev) => {
+      if (s === '' && fixFirst) { fixFirst = false; f1.go(); return; }   // shows what to fix and focuses it
+      if (s === 'code') $('rc-mail').textContent = email.value.trim().toLowerCase() || A.SAMPLE.email;
+      A.focusIn(document.querySelector(`.auth-main [data-view="${s}"]`), prev === null);
+    });
+  });
+</script>
+</body>
+</html>
